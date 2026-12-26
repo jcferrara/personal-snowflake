@@ -28,22 +28,6 @@ player_games_joined_to_opponents as (
 
 ),
 
-/* Count the scoring categories (points, rebounds, assists, steals, blocks)
-   where the player reached double digits, for double- and triple-double
-   flags. */
-double_digit_categories_counted as (
-
-    select
-        *,
-        iff(points >= 10, 1, 0)
-            + iff(rebounds >= 10, 1, 0)
-            + iff(assists >= 10, 1, 0)
-            + iff(steals >= 10, 1, 0)
-            + iff(blocks >= 10, 1, 0) as num_double_digit_categories
-    from player_games_joined_to_opponents
-
-),
-
 final as (
 
     select
@@ -81,16 +65,13 @@ final as (
         fantasy_points,
         team_points,
         opponent_points,
-        num_double_digit_categories,
         ---------- booleans
         is_home_game,
         is_win,
-        num_double_digit_categories >= 2 as is_double_double,
-        num_double_digit_categories >= 3 as is_triple_double,
         ---------- dates
         game_date
 
-    from double_digit_categories_counted
+    from player_games_joined_to_opponents
 
 )
 

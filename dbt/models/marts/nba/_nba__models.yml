@@ -229,10 +229,6 @@ models:
         data_type: boolean
         description: >
           True for a win, false for a loss; null while the game is still in progress.
-      - name: is_overtime
-        data_type: boolean
-        description: >
-          True when minutes_played exceeds 240, i.e. the game went to overtime.
       - name: game_date
         data_type: date
         description: >
@@ -240,7 +236,7 @@ models:
 
   - name: fct_nba_player_games
     description: >
-      One row per player per regular-season game they appeared in (box-score line), with the game's opponent and final score and double/triple-double flags. Grain: player_game_id. Contract-enforced because the external NBA report API reads it.
+      One row per player per regular-season game they appeared in (box-score line), with the game's opponent and final score. Grain: player_game_id. Contract-enforced because the external NBA report API reads it.
     config:
       contract:
         enforced: true
@@ -372,10 +368,6 @@ models:
         data_type: number(38, 0)
         description: >
           Final points scored by the opponent in this game.
-      - name: num_double_digit_categories
-        data_type: number(38, 0)
-        description: >
-          How many of points, rebounds, assists, steals and blocks reached 10 or more (0-5).
       - name: is_home_game
         data_type: boolean
         description: >
@@ -384,14 +376,6 @@ models:
         data_type: boolean
         description: >
           True for a win, false for a loss; null while the game is still in progress.
-      - name: is_double_double
-        data_type: boolean
-        description: >
-          True when num_double_digit_categories >= 2.
-      - name: is_triple_double
-        data_type: boolean
-        description: >
-          True when num_double_digit_categories >= 3.
       - name: game_date
         data_type: date
         description: >

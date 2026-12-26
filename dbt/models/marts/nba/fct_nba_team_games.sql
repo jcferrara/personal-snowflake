@@ -10,8 +10,7 @@ with
     )
 }},
 
-/* Add the opponent's id and score to each team box score, and flag
-   overtime games from the team's total player-minutes. */
+/* Add the opponent's id and final score to each team box score. */
 team_games_joined_to_opponents as (
 
     select
@@ -48,8 +47,6 @@ team_games_joined_to_opponents as (
         ---------- booleans
         team_games.is_home_game,
         team_games.is_win,
-        -- regulation is 240 player-minutes (5 players x 48); anything more means overtime
-        team_games.minutes_played > 240 as is_overtime,
         ---------- dates
         team_games.game_date
 
