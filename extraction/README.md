@@ -471,7 +471,7 @@ this from your own machine (the hosted API only reads Snowflake).
 
 ## Setup
 
-1. Install into the shared venv (`uv pip install -r extraction/requirements.txt`).
+1. Install into the shared venv (`pip install -r extraction/requirements.txt`).
 2. Run section 13 (`RAW.NBA`) of `admin/exact_grants.sql` in Snowsight once.
    The extractor auto-creates the tables.
 3. No source credentials needed — just the shared `SNOWFLAKE_*` settings in `.env`.

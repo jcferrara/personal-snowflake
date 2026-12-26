@@ -38,7 +38,6 @@ renamed as (
         raw_data:fantasy_pts::float as fantasy_points,
         ---------- booleans
         contains(raw_data:matchup::string, ' vs. ') as is_home_game,
-        -- null while the game is still in progress (no result posted yet)
         case raw_data:wl::string
             when 'W' then true
             when 'L' then false
@@ -49,5 +48,9 @@ renamed as (
         extracted_at::timestamp_ntz as extracted_at,
         source_method
     from source
+    -- stats.nba.com returns live partial box scores for games in progress
+    -- (no W/L yet); keep only completed games so stats are final. The next
+    -- extract after the game ends overwrites the raw row via MERGE.
+    where raw_data:wl::string is not null
 )
 select * from renamed

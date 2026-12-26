@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import re
 import sys
 import time
 
@@ -35,6 +36,13 @@ DEFAULT_SEASONS = ["2025-26", "2026-27"]
 CALL_PAUSE_SECONDS = 2  # stats.nba.com throttles rapid-fire requests
 
 
+def _is_valid_season(season: str) -> bool:
+    """'2025-26' style: a start year and the next year's last two digits.
+    stats.nba.com silently returns no rows for a malformed label."""
+    m = re.fullmatch(r"(\d{4})-(\d{2})", season)
+    return bool(m) and (int(m.group(1)) + 1) % 100 == int(m.group(2))
+
+
 def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser(
@@ -54,28 +62,34 @@ def main() -> None:
     if unknown:
         parser.error(f"unknown table(s): {', '.join(sorted(unknown))}")
     seasons = [s.strip() for s in args.seasons.split(",")] if args.seasons else DEFAULT_SEASONS
+    bad = [s for s in seasons if not _is_valid_season(s)]
+    if bad:
+        parser.error(f"invalid season(s) {', '.join(bad)}: use YYYY-YY, e.g. 2025-26")
+    # Chronological, so seasons[-1] (used for players' current team) is the latest.
+    seasons = sorted(set(seasons))
 
-    # (table, zero-arg fetch) in run order; each wrapped independently so one
+    # (table, log label, zero-arg fetch) in run order; each wrapped independently so one
     # failed stats.nba.com call never blocks the rest.
     jobs = []
     if "teams" in names:
-        jobs.append(("TEAMS", collectors.teams))
+        jobs.append(("TEAMS", "TEAMS", collectors.teams))
     if "players" in names:
-        jobs.append(("PLAYERS", lambda: collectors.players(seasons[-1])))
+        jobs.append(("PLAYERS", "PLAYERS", lambda: collectors.players(seasons[-1])))
     for name, fn in SEASON_TABLES.items():
         if name in names:
             for season in seasons:
-                jobs.append((f"{name.upper()}", lambda fn=fn, season=season: fn(season)))
+                table = name.upper()
+                jobs.append((table, f"{table} {season}", lambda fn=fn, season=season: fn(season)))
 
     conn = snowflake_writer.connect()
     had_failure = False
     try:
-        for i, (table, fetch) in enumerate(jobs):
+        for i, (table, label, fetch) in enumerate(jobs):
             try:
                 n = snowflake_writer.upsert(conn, table, fetch())
-                log.info("%s: upserted %d rows", table, n)
+                log.info("%s: upserted %d rows", label, n)
             except Exception:
-                log.exception("%s: failed, continuing", table)
+                log.exception("%s: failed, continuing", label)
                 had_failure = True
             if i + 1 < len(jobs):
                 time.sleep(CALL_PAUSE_SECONDS)

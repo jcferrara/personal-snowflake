@@ -3,7 +3,9 @@ version: 2
 models:
   - name: dim_nba_teams
     description: >
-      One row per NBA franchise, with conference and division from the nba_team_divisions seed. Grain: team_id. Contract-enforced because the external NBA report API reads it.
+      One row per NBA franchise, with conference and division from the
+      nba_team_divisions seed. Grain: team_id. Contract-enforced because the
+      external NBA report API reads it.
     config:
       contract:
         enforced: true
@@ -50,7 +52,9 @@ models:
 
   - name: dim_nba_players
     description: >
-      One row per player in NBA history (not only players in the sample's game logs), with current team. Grain: player_id. Contract-enforced because the external NBA report API reads it.
+      One row per player in NBA history (not only players in the sample's game
+      logs), with current team. Grain: player_id. Contract-enforced because the
+      external NBA report API reads it.
     config:
       contract:
         enforced: true
@@ -65,7 +69,8 @@ models:
       - name: current_team_id
         data_type: varchar
         description: >
-          FK to dim_nba_teams; the player's team as of the latest extracted season. Null for players with no current team.
+          FK to dim_nba_teams; the player's team as of the latest extracted
+          season. Null for players with no current team.
       - name: player_name
         data_type: varchar
         description: >
@@ -85,11 +90,13 @@ models:
       - name: current_team_name
         data_type: varchar
         description: >
-          Full name of the current team, from dim_nba_teams' source; null when the player has none.
+          Full name of the current team, from dim_nba_teams' source; null when
+          the player has none.
       - name: first_season_start_year
         data_type: number(38, 0)
         description: >
-          Start year of the player's first NBA season (2003 = the 2003-04 season).
+          Start year of the player's first NBA season (2003 = the 2003-04
+          season).
       - name: last_season_start_year
         data_type: number(38, 0)
         description: >
@@ -105,7 +112,10 @@ models:
 
   - name: fct_nba_team_games
     description: >
-      One row per team per regular-season game (team box score plus opponent and final score). Each game appears twice, once per team. Grain: team_game_id. Contract-enforced because the external NBA report API reads it.
+      One row per team per completed regular-season game (team box score plus
+      opponent and final score). Each game appears twice, once per team. Grain:
+      team_game_id. Contract-enforced because the external NBA report API reads
+      it.
     config:
       contract:
         enforced: true
@@ -128,7 +138,8 @@ models:
       - name: opponent_team_id
         data_type: varchar
         description: >
-          FK to dim_nba_teams; the other team in the game (via int_nba_team_games_joined_to_opponents).
+          FK to dim_nba_teams; the other team in the game (via
+          int_nba_team_games_joined_to_opponents).
       - name: team_abbreviation
         data_type: varchar
         description: >
@@ -140,11 +151,13 @@ models:
       - name: matchup
         data_type: varchar
         description: >
-          stats.nba.com matchup label, own team first: "LAL vs. GSW" (home) or "LAL @ GSW" (away).
+          stats.nba.com matchup label, own team first: "LAL vs. GSW" (home) or
+          "LAL @ GSW" (away).
       - name: season
         data_type: varchar
         description: >
-          Season label, e.g. "2025-26". The sample covers 2025-26 (complete) and 2026-27 (in progress).
+          Season label, e.g. "2025-26". The sample covers 2025-26 (complete) and
+          2026-27 (in progress).
       - name: season_type
         data_type: varchar
         description: >
@@ -160,7 +173,8 @@ models:
       - name: minutes_played
         data_type: number(38, 0)
         description: >
-          Total player-minutes: 240 for a regulation game (5 players x 48), plus 25 per overtime period.
+          Total player-minutes: 240 for a regulation game (5 players x 48), plus
+          25 per overtime period.
       - name: field_goals_made
         data_type: number(38, 0)
         description: >
@@ -168,7 +182,8 @@ models:
       - name: field_goals_attempted
         data_type: number(38, 0)
         description: >
-          Field goals attempted. Compute FG% as sum(made) / sum(attempted) across games, never as an average of per-game percentages.
+          Field goals attempted. Compute FG% as sum(made) / sum(attempted)
+          across games, never as an average of per-game percentages.
       - name: three_pointers_made
         data_type: number(38, 0)
         description: >
@@ -228,7 +243,8 @@ models:
       - name: is_win
         data_type: boolean
         description: >
-          True for a win, false for a loss; null while the game is still in progress.
+          True for a win, false for a loss. Never null: only completed games are
+          included.
       - name: game_date
         data_type: date
         description: >
@@ -236,7 +252,10 @@ models:
 
   - name: fct_nba_player_games
     description: >
-      One row per player per regular-season game they appeared in (box-score line), with the game's opponent and final score. Grain: player_game_id. Contract-enforced because the external NBA report API reads it.
+      One row per player per completed regular-season game they appeared in
+      (box-score line), with the game's opponent and final score. Grain:
+      player_game_id. Contract-enforced because the external NBA report API
+      reads it.
     config:
       contract:
         enforced: true
@@ -263,7 +282,8 @@ models:
       - name: opponent_team_id
         data_type: varchar
         description: >
-          FK to dim_nba_teams; the other team in the game (via int_nba_team_games_joined_to_opponents).
+          FK to dim_nba_teams; the other team in the game (via
+          int_nba_team_games_joined_to_opponents).
       - name: player_name
         data_type: varchar
         description: >
@@ -279,11 +299,13 @@ models:
       - name: matchup
         data_type: varchar
         description: >
-          stats.nba.com matchup label, own team first: "LAL vs. GSW" (home) or "LAL @ GSW" (away).
+          stats.nba.com matchup label, own team first: "LAL vs. GSW" (home) or
+          "LAL @ GSW" (away).
       - name: season
         data_type: varchar
         description: >
-          Season label, e.g. "2025-26". The sample covers 2025-26 (complete) and 2026-27 (in progress).
+          Season label, e.g. "2025-26". The sample covers 2025-26 (complete) and
+          2026-27 (in progress).
       - name: season_type
         data_type: varchar
         description: >
@@ -303,7 +325,8 @@ models:
       - name: field_goals_attempted
         data_type: number(38, 0)
         description: >
-          Field goals attempted. Compute FG% as sum(made) / sum(attempted) across games, never as an average of per-game percentages.
+          Field goals attempted. Compute FG% as sum(made) / sum(attempted)
+          across games, never as an average of per-game percentages.
       - name: three_pointers_made
         data_type: number(38, 0)
         description: >
@@ -359,7 +382,8 @@ models:
       - name: fantasy_points
         data_type: float
         description: >
-          stats.nba.com's own fantasy-points score for the line (its default scoring, not ESPN's).
+          stats.nba.com's own fantasy-points score for the line (its default
+          scoring, not ESPN's).
       - name: team_points
         data_type: number(38, 0)
         description: >
@@ -375,7 +399,8 @@ models:
       - name: is_win
         data_type: boolean
         description: >
-          True for a win, false for a loss; null while the game is still in progress.
+          True for a win, false for a loss. Never null: only completed games are
+          included.
       - name: game_date
         data_type: date
         description: >
