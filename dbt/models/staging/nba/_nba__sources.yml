@@ -1,0 +1,30 @@
+version: 2
+
+sources:
+  - name: nba
+    database: RAW
+    schema: NBA
+    description: >
+      A sample of NBA regular-season stats from stats.nba.com (via the
+      unofficial nba_api package), landed as semi-structured JSON by
+      extraction/nba/. Every table shares the same four-column shape:
+      NATURAL_KEY, RAW_DATA (VARIANT), EXTRACTED_AT, SOURCE_METHOD. Rows
+      are MERGEd on NATURAL_KEY; RAW_DATA keys are lower-cased
+      stats.nba.com column names.
+    tables:
+      - name: teams
+        description: >
+          One row per NBA franchise (30), keyed by team_id, from
+          nba_api's bundled static team list.
+      - name: players
+        description: >
+          One row per player in league history, keyed by person_id, with
+          current team as of the latest extracted season.
+      - name: player_game_logs
+        description: >
+          One row per player per regular-season game played, keyed by
+          "{player_id}-{game_id}". Whole seasons are re-pulled each run.
+      - name: team_game_logs
+        description: >
+          One row per team per regular-season game, keyed by
+          "{team_id}-{game_id}". Whole seasons are re-pulled each run.

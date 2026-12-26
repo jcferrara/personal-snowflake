@@ -4,5 +4,6 @@ python-dotenv>=1.0.1
 requests>=2.31.0
 plaid-python>=30.0.0
 yfinance>=1.7,<2
+nba_api>=1.10,<2
 lxml>=5.0
 flask>=3.0,<4

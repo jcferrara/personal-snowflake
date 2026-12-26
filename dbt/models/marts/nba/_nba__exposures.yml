@@ -1,0 +1,21 @@
+version: 2
+
+exposures:
+  - name: nba_report_api
+    label: NBA Report API
+    type: application
+    maturity: low
+    description: >
+      External FastAPI service (separate repo, hosted on Render) that answers
+      NBA questions with Claude and returns generated files (HTML, PDF, CSV,
+      etc.). Claude queries these marts in ANALYTICS.PROD through a
+      read-only tool, connecting as the BI_READER role. Renaming or dropping
+      a column here can break it; the marts' contracts make dbt build fail
+      first.
+    owner:
+      name: Justin Ferrara
+    depends_on:
+      - ref('dim_nba_teams')
+      - ref('dim_nba_players')
+      - ref('fct_nba_team_games')
+      - ref('fct_nba_player_games')

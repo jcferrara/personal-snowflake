@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: int_nba_team_games_joined_to_opponents
+    description: >
+      Pairs each team's box-score row with the opposing team's row for the
+      same game, giving both game facts the opponent id and the final score
+      without either fact reading the other. Grain: one row per team per
+      game (team_game_id); each game appears twice, once from each side.
+    columns:
+      - name: team_game_id
+        description: >
+          Primary key. "{team_id}-{game_id}", from
+          stg_nba__team_game_logs.
+        data_tests:
+          - unique
+          - not_null
+      - name: team_id
+        description: FK to stg_nba__teams; the team this row is about.
+      - name: game_id
+        description: stats.nba.com game id, shared by both rows of a game.
+      - name: opponent_team_id
+        description: >
+          FK to stg_nba__teams; the other team in the same game. Null only
+          if the opponent's row hasn't landed (left join).
+      - name: team_points
+        description: Points scored by team_id in the game.
+      - name: opponent_points
+        description: Points scored by opponent_team_id in the game.

@@ -13,6 +13,9 @@ into Snowflake's `RAW` database. One self-contained package per source:
 - **`market_data/`** → `RAW.MARKET_DATA` — daily prices, dividends and splits
   from Yahoo Finance (via `yfinance`) for the S&P 500, a curated ETF/index
   list, and every security Plaid reports.
+- **`nba/`** → `RAW.NBA` — a sample of NBA stats (teams, players, player and
+  team game logs for a couple of seasons) from stats.nba.com via `nba_api`.
+  Backs the AI report API, which lives in its own separate repo.
 
 Every landed table across every source has the same four columns —
 `NATURAL_KEY`, `RAW_DATA` (VARIANT JSON), `EXTRACTED_AT`, `SOURCE_METHOD` —
@@ -436,3 +439,48 @@ like `BLCN.ESC`) are logged as a warning, not a failure.
 as the Garmin workflow), and can be triggered manually — its
 `only`/`tickers`/`since` inputs map to the CLI flags. It reuses the existing
 `SNOWFLAKE_*` secrets; there are no new secrets to add.
+
+# NBA (stats.nba.com)
+
+Pulls a sample of NBA regular-season stats from stats.nba.com via the
+unofficial `nba_api` package (no API key, personal use only) and lands it in
+`RAW.NBA` as raw JSON. It's the data behind the AI report API, which lives
+in a separate repo and reads the dbt marts in `ANALYTICS.PROD` as the
+read-only `BI_READER` role.
+
+### What it lands
+
+| Table | Grain (`NATURAL_KEY`) | Refresh strategy | Source method |
+| --- | --- | --- | --- |
+| `TEAMS` | `team_id` | full snapshot (bundled static list, no HTTP call) | `nba_api_static_teams` |
+| `PLAYERS` | `person_id` | full league-history registry, one call | `nba_api_commonallplayers` |
+| `PLAYER_GAME_LOGS` | `{player_id}-{game_id}` | whole season re-pulled per run | `nba_api_leaguegamelog` |
+| `TEAM_GAME_LOGS` | `{team_id}-{game_id}` | whole season re-pulled per run | `nba_api_leaguegamelog` |
+
+Keys are lower-cased stats.nba.com column names (`pts`, `fg3m`,
+`plus_minus`, …); game-log rows also carry a readable `season` (`2025-26`)
+and `season_type`. There's no watermark: one `LeagueGameLog` call returns a
+whole season, so each run re-pulls the selected seasons and the MERGE picks
+up new games and late stat corrections.
+
+**Default sample:** `2025-26` (last complete season) and `2026-27` (in
+progress) — see `DEFAULT_SEASONS` in `nba/main.py`.
+
+stats.nba.com throttles bursts and often blocks cloud/datacenter IPs, so run
+this from your own machine (the hosted API only reads Snowflake).
+
+## Setup
+
+1. Install into the shared venv (`uv pip install -r extraction/requirements.txt`).
+2. Run section 13 (`RAW.NBA`) of `admin/exact_grants.sql` in Snowsight once.
+   The extractor auto-creates the tables.
+3. No source credentials needed — just the shared `SNOWFLAKE_*` settings in `.env`.
+
+## Running
+
+```
+cd extraction
+python -m nba.main                              # default seasons, every table
+python -m nba.main --seasons 2024-25,2025-26    # other seasons
+python -m nba.main --only player_game_logs      # a subset of tables
+```

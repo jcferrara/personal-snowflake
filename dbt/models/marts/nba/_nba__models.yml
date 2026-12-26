@@ -1,0 +1,398 @@
+version: 2
+
+models:
+  - name: dim_nba_teams
+    description: >
+      One row per NBA franchise, with conference and division from the nba_team_divisions seed. Grain: team_id. Contract-enforced because the external NBA report API reads it.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: team_id
+        data_type: varchar
+        description: >
+          Primary key. stats.nba.com team id.
+        data_tests:
+          - unique
+          - not_null
+      - name: team_name
+        data_type: varchar
+        description: >
+          Full name, e.g. "Los Angeles Lakers".
+      - name: team_abbreviation
+        data_type: varchar
+        description: >
+          Three-letter abbreviation, e.g. "LAL".
+      - name: team_nickname
+        data_type: varchar
+        description: >
+          Nickname, e.g. "Lakers".
+      - name: team_city
+        data_type: varchar
+        description: >
+          Home city.
+      - name: team_state
+        data_type: varchar
+        description: >
+          Home state or province.
+      - name: conference
+        data_type: varchar
+        description: >
+          "East" or "West" (from the nba_team_divisions seed).
+      - name: division
+        data_type: varchar
+        description: >
+          Division within the conference (from the nba_team_divisions seed).
+      - name: founded_year
+        data_type: number(38, 0)
+        description: >
+          Year the franchise was founded.
+
+  - name: dim_nba_players
+    description: >
+      One row per player in NBA history (not only players in the sample's game logs), with current team. Grain: player_id. Contract-enforced because the external NBA report API reads it.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: player_id
+        data_type: varchar
+        description: >
+          Primary key. stats.nba.com person id.
+        data_tests:
+          - unique
+          - not_null
+      - name: current_team_id
+        data_type: varchar
+        description: >
+          FK to dim_nba_teams; the player's team as of the latest extracted season. Null for players with no current team.
+      - name: player_name
+        data_type: varchar
+        description: >
+          Display name, first then last (e.g. "LeBron James").
+      - name: player_name_last_first
+        data_type: varchar
+        description: >
+          Display name, last then first (e.g. "James, LeBron").
+      - name: player_slug
+        data_type: varchar
+        description: >
+          URL slug used on nba.com (e.g. "lebron_james").
+      - name: current_team_abbreviation
+        data_type: varchar
+        description: >
+          Abbreviation of the current team; null when the player has none.
+      - name: current_team_name
+        data_type: varchar
+        description: >
+          Full name of the current team, from dim_nba_teams' source; null when the player has none.
+      - name: first_season_start_year
+        data_type: number(38, 0)
+        description: >
+          Start year of the player's first NBA season (2003 = the 2003-04 season).
+      - name: last_season_start_year
+        data_type: number(38, 0)
+        description: >
+          Start year of the player's most recent NBA season.
+      - name: is_on_active_roster
+        data_type: boolean
+        description: >
+          True when the player is on a current NBA roster.
+      - name: has_played_games
+        data_type: boolean
+        description: >
+          True when the player has appeared in at least one NBA game.
+
+  - name: fct_nba_team_games
+    description: >
+      One row per team per regular-season game (team box score plus opponent and final score). Each game appears twice, once per team. Grain: team_game_id. Contract-enforced because the external NBA report API reads it.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: team_game_id
+        data_type: varchar
+        description: >
+          Primary key. "{team_id}-{game_id}".
+        data_tests:
+          - unique
+          - not_null
+      - name: team_id
+        data_type: varchar
+        description: >
+          FK to dim_nba_teams; the team this box score is for.
+      - name: game_id
+        data_type: varchar
+        description: >
+          stats.nba.com game id, shared by every row from the same game.
+      - name: opponent_team_id
+        data_type: varchar
+        description: >
+          FK to dim_nba_teams; the other team in the game (via int_nba_team_games_joined_to_opponents).
+      - name: team_abbreviation
+        data_type: varchar
+        description: >
+          Three-letter abbreviation of the team (e.g. "LAL").
+      - name: opponent_team_abbreviation
+        data_type: varchar
+        description: >
+          Opponent's three-letter abbreviation, parsed from matchup.
+      - name: matchup
+        data_type: varchar
+        description: >
+          stats.nba.com matchup label, own team first: "LAL vs. GSW" (home) or "LAL @ GSW" (away).
+      - name: season
+        data_type: varchar
+        description: >
+          Season label, e.g. "2025-26". The sample covers 2025-26 (complete) and 2026-27 (in progress).
+      - name: season_type
+        data_type: varchar
+        description: >
+          Always "Regular Season" in this sample.
+      - name: points
+        data_type: number(38, 0)
+        description: >
+          Points scored by the team.
+      - name: opponent_points
+        data_type: number(38, 0)
+        description: >
+          Points scored by the opponent.
+      - name: minutes_played
+        data_type: number(38, 0)
+        description: >
+          Total player-minutes: 240 for a regulation game (5 players x 48), plus 25 per overtime period.
+      - name: field_goals_made
+        data_type: number(38, 0)
+        description: >
+          Field goals made (2- and 3-pointers).
+      - name: field_goals_attempted
+        data_type: number(38, 0)
+        description: >
+          Field goals attempted. Compute FG% as sum(made) / sum(attempted) across games, never as an average of per-game percentages.
+      - name: three_pointers_made
+        data_type: number(38, 0)
+        description: >
+          Three-point field goals made.
+      - name: three_pointers_attempted
+        data_type: number(38, 0)
+        description: >
+          Three-point field goals attempted.
+      - name: free_throws_made
+        data_type: number(38, 0)
+        description: >
+          Free throws made.
+      - name: free_throws_attempted
+        data_type: number(38, 0)
+        description: >
+          Free throws attempted.
+      - name: offensive_rebounds
+        data_type: number(38, 0)
+        description: >
+          Offensive rebounds.
+      - name: defensive_rebounds
+        data_type: number(38, 0)
+        description: >
+          Defensive rebounds.
+      - name: rebounds
+        data_type: number(38, 0)
+        description: >
+          Total rebounds (offensive + defensive).
+      - name: assists
+        data_type: number(38, 0)
+        description: >
+          Assists.
+      - name: steals
+        data_type: number(38, 0)
+        description: >
+          Steals.
+      - name: blocks
+        data_type: number(38, 0)
+        description: >
+          Blocked shots.
+      - name: turnovers
+        data_type: number(38, 0)
+        description: >
+          Turnovers.
+      - name: personal_fouls
+        data_type: number(38, 0)
+        description: >
+          Personal fouls.
+      - name: plus_minus
+        data_type: number(38, 0)
+        description: >
+          Final point margin (points minus opponent_points).
+      - name: is_home_game
+        data_type: boolean
+        description: >
+          True for a home game, false for away.
+      - name: is_win
+        data_type: boolean
+        description: >
+          True for a win, false for a loss; null while the game is still in progress.
+      - name: is_overtime
+        data_type: boolean
+        description: >
+          True when minutes_played exceeds 240, i.e. the game went to overtime.
+      - name: game_date
+        data_type: date
+        description: >
+          Date the game was played.
+
+  - name: fct_nba_player_games
+    description: >
+      One row per player per regular-season game they appeared in (box-score line), with the game's opponent and final score and double/triple-double flags. Grain: player_game_id. Contract-enforced because the external NBA report API reads it.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: player_game_id
+        data_type: varchar
+        description: >
+          Primary key. "{player_id}-{game_id}".
+        data_tests:
+          - unique
+          - not_null
+      - name: player_id
+        data_type: varchar
+        description: >
+          FK to dim_nba_players.
+      - name: team_id
+        data_type: varchar
+        description: >
+          FK to dim_nba_teams; the team the player played for in this game.
+      - name: game_id
+        data_type: varchar
+        description: >
+          stats.nba.com game id, shared by every row from the same game.
+      - name: opponent_team_id
+        data_type: varchar
+        description: >
+          FK to dim_nba_teams; the other team in the game (via int_nba_team_games_joined_to_opponents).
+      - name: player_name
+        data_type: varchar
+        description: >
+          Player display name as of the game log.
+      - name: team_abbreviation
+        data_type: varchar
+        description: >
+          Three-letter abbreviation of the team (e.g. "LAL").
+      - name: opponent_team_abbreviation
+        data_type: varchar
+        description: >
+          Opponent's three-letter abbreviation, parsed from matchup.
+      - name: matchup
+        data_type: varchar
+        description: >
+          stats.nba.com matchup label, own team first: "LAL vs. GSW" (home) or "LAL @ GSW" (away).
+      - name: season
+        data_type: varchar
+        description: >
+          Season label, e.g. "2025-26". The sample covers 2025-26 (complete) and 2026-27 (in progress).
+      - name: season_type
+        data_type: varchar
+        description: >
+          Always "Regular Season" in this sample.
+      - name: minutes_played
+        data_type: number(38, 0)
+        description: >
+          Minutes played, rounded to whole minutes by stats.nba.com.
+      - name: points
+        data_type: number(38, 0)
+        description: >
+          Points scored.
+      - name: field_goals_made
+        data_type: number(38, 0)
+        description: >
+          Field goals made (2- and 3-pointers).
+      - name: field_goals_attempted
+        data_type: number(38, 0)
+        description: >
+          Field goals attempted. Compute FG% as sum(made) / sum(attempted) across games, never as an average of per-game percentages.
+      - name: three_pointers_made
+        data_type: number(38, 0)
+        description: >
+          Three-point field goals made.
+      - name: three_pointers_attempted
+        data_type: number(38, 0)
+        description: >
+          Three-point field goals attempted.
+      - name: free_throws_made
+        data_type: number(38, 0)
+        description: >
+          Free throws made.
+      - name: free_throws_attempted
+        data_type: number(38, 0)
+        description: >
+          Free throws attempted.
+      - name: offensive_rebounds
+        data_type: number(38, 0)
+        description: >
+          Offensive rebounds.
+      - name: defensive_rebounds
+        data_type: number(38, 0)
+        description: >
+          Defensive rebounds.
+      - name: rebounds
+        data_type: number(38, 0)
+        description: >
+          Total rebounds (offensive + defensive).
+      - name: assists
+        data_type: number(38, 0)
+        description: >
+          Assists.
+      - name: steals
+        data_type: number(38, 0)
+        description: >
+          Steals.
+      - name: blocks
+        data_type: number(38, 0)
+        description: >
+          Blocked shots.
+      - name: turnovers
+        data_type: number(38, 0)
+        description: >
+          Turnovers.
+      - name: personal_fouls
+        data_type: number(38, 0)
+        description: >
+          Personal fouls.
+      - name: plus_minus
+        data_type: number(38, 0)
+        description: >
+          Team point differential while the player was on the floor.
+      - name: fantasy_points
+        data_type: float
+        description: >
+          stats.nba.com's own fantasy-points score for the line (its default scoring, not ESPN's).
+      - name: team_points
+        data_type: number(38, 0)
+        description: >
+          Final points scored by the player's team in this game.
+      - name: opponent_points
+        data_type: number(38, 0)
+        description: >
+          Final points scored by the opponent in this game.
+      - name: num_double_digit_categories
+        data_type: number(38, 0)
+        description: >
+          How many of points, rebounds, assists, steals and blocks reached 10 or more (0-5).
+      - name: is_home_game
+        data_type: boolean
+        description: >
+          True for a home game, false for away.
+      - name: is_win
+        data_type: boolean
+        description: >
+          True for a win, false for a loss; null while the game is still in progress.
+      - name: is_double_double
+        data_type: boolean
+        description: >
+          True when num_double_digit_categories >= 2.
+      - name: is_triple_double
+        data_type: boolean
+        description: >
+          True when num_double_digit_categories >= 3.
+      - name: game_date
+        data_type: date
+        description: >
+          Date the game was played.
