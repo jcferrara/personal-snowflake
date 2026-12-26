@@ -58,3 +58,32 @@ seeds:
         description: Short position code (QB, RB, WR, TE, K, HC, D/ST).
       - name: position_label
         description: Human-readable position name for reporting.
+
+  - name: nba_team_divisions
+    description: >
+      Static lookup of each NBA franchise's conference and division (the current
+      six-division alignment), which stats.nba.com's team list doesn't include.
+      One row per team. team_id values come from nba_api's bundled team list.
+    config:
+      column_types:
+        team_id: varchar
+        team_abbreviation: varchar
+        conference: varchar
+        division: varchar
+    columns:
+      - name: team_id
+        description: >
+          Primary key. stats.nba.com team id; matches stg_nba__teams.team_id.
+        data_tests:
+          - unique
+          - not_null
+      - name: team_abbreviation
+        description: >
+          Three-letter abbreviation, kept for readability when editing the CSV
+          (the join key is team_id).
+      - name: conference
+        description: Conference, "East" or "West".
+      - name: division
+        description: >
+          Division: Atlantic, Central or Southeast (East); Northwest, Pacific or
+          Southwest (West).

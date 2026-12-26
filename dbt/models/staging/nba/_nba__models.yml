@@ -1,0 +1,312 @@
+version: 2
+
+models:
+  - name: stg_nba__teams
+    description: >
+      One row per NBA franchise. Grain: team_id.
+    columns:
+      - name: team_id
+        description: >
+          Primary key. stats.nba.com team id (e.g. "1610612747" for the Lakers).
+        data_tests:
+          - unique
+          - not_null
+      - name: team_name
+        description: >
+          Full name, e.g. "Los Angeles Lakers".
+      - name: team_abbreviation
+        description: >
+          Three-letter abbreviation, e.g. "LAL".
+      - name: team_nickname
+        description: >
+          Nickname, e.g. "Lakers".
+      - name: team_city
+        description: >
+          Home city.
+      - name: team_state
+        description: >
+          Home state or province.
+      - name: founded_year
+        description: >
+          Year the franchise was founded.
+      - name: extracted_at
+        description: >
+          When the extractor last wrote this row (UTC).
+      - name: source_method
+        description: >
+          Extractor method that produced the row.
+
+  - name: stg_nba__players
+    description: >
+      One row per player in league history (not only current players). Grain:
+      player_id.
+    columns:
+      - name: player_id
+        description: >
+          Primary key. stats.nba.com person id.
+        data_tests:
+          - unique
+          - not_null
+      - name: current_team_id
+        description: >
+          FK to stg_nba__teams. The player's team as of the latest extracted
+          season; stats.nba.com's 0 (no team) is converted to null.
+      - name: player_name
+        description: >
+          Display name, first then last (e.g. "LeBron James").
+      - name: player_name_last_first
+        description: >
+          Display name, last then first (e.g. "James, LeBron").
+      - name: player_slug
+        description: >
+          URL slug used on nba.com (e.g. "lebron_james").
+      - name: current_team_abbreviation
+        description: >
+          Abbreviation of current_team_id; empty strings converted to null.
+      - name: first_season_start_year
+        description: >
+          Start year of the player's first NBA season (2003 = the 2003-04
+          season).
+      - name: last_season_start_year
+        description: >
+          Start year of the player's most recent NBA season.
+      - name: is_on_active_roster
+        description: >
+          True when stats.nba.com reports the player on a current roster
+          (rosterstatus = 1).
+      - name: has_played_games
+        description: >
+          True when the player has appeared in at least one game
+          (games_played_flag = 'Y').
+      - name: extracted_at
+        description: >
+          When the extractor last wrote this row (UTC).
+      - name: source_method
+        description: >
+          Extractor method that produced the row.
+
+  - name: stg_nba__player_game_logs
+    description: >
+      One row per player per completed regular-season game they appeared in (box
+      score line). Games still in progress are filtered out because
+      stats.nba.com returns their partial box scores. Grain: player_game_id.
+    columns:
+      - name: player_game_id
+        description: >
+          Primary key. "{player_id}-{game_id}".
+        data_tests:
+          - unique
+          - not_null
+      - name: player_id
+        description: >
+          FK to stg_nba__players.
+      - name: team_id
+        description: >
+          FK to stg_nba__teams; the team the player played for in this game.
+      - name: game_id
+        description: >
+          stats.nba.com game id, shared by both teams' rows for the same game.
+      - name: player_name
+        description: >
+          Player display name as of the game log.
+      - name: team_abbreviation
+        description: >
+          Three-letter abbreviation of the team (e.g. "LAL").
+      - name: team_name
+        description: >
+          Full team name (e.g. "Los Angeles Lakers").
+      - name: matchup
+        description: >
+          Raw stats.nba.com matchup label, own team first: "LAL vs. GSW" for a
+          home game, "LAL @ GSW" for an away game.
+      - name: opponent_team_abbreviation
+        description: >
+          Opponent's three-letter abbreviation, parsed as the last token of
+          matchup.
+      - name: season
+        description: >
+          Season label, e.g. "2025-26" (stamped by the extractor;
+          stats.nba.com's own season_id is the encoded "22025").
+      - name: season_type
+        description: >
+          Always "Regular Season" in this sample.
+      - name: minutes_played
+        description: >
+          Minutes played, rounded to whole minutes by stats.nba.com.
+      - name: points
+        description: >
+          Points scored.
+      - name: field_goals_made
+        description: >
+          Field goals made (2- and 3-pointers).
+      - name: field_goals_attempted
+        description: >
+          Field goals attempted.
+      - name: three_pointers_made
+        description: >
+          Three-point field goals made.
+      - name: three_pointers_attempted
+        description: >
+          Three-point field goals attempted.
+      - name: free_throws_made
+        description: >
+          Free throws made.
+      - name: free_throws_attempted
+        description: >
+          Free throws attempted.
+      - name: offensive_rebounds
+        description: >
+          Offensive rebounds.
+      - name: defensive_rebounds
+        description: >
+          Defensive rebounds.
+      - name: rebounds
+        description: >
+          Total rebounds (offensive + defensive).
+      - name: assists
+        description: >
+          Assists.
+      - name: steals
+        description: >
+          Steals.
+      - name: blocks
+        description: >
+          Blocked shots.
+      - name: turnovers
+        description: >
+          Turnovers.
+      - name: personal_fouls
+        description: >
+          Personal fouls.
+      - name: plus_minus
+        description: >
+          Team point differential while the player was on the floor.
+      - name: fantasy_points
+        description: >
+          stats.nba.com's own fantasy-points score for the line (its default
+          scoring, not ESPN's).
+      - name: is_home_game
+        description: >
+          True when matchup contains " vs. " (home); false for " @ " (away).
+      - name: is_win
+        description: >
+          True for a win, false for a loss. Never null: in-progress games (no
+          result posted yet) are filtered out.
+      - name: game_date
+        description: >
+          Date the game was played (local to the NBA schedule).
+      - name: extracted_at
+        description: >
+          When the extractor last wrote this row (UTC).
+      - name: source_method
+        description: >
+          Extractor method that produced the row.
+
+  - name: stg_nba__team_game_logs
+    description: >
+      One row per team per completed regular-season game (team box score). Each
+      game has two rows, one per team. Games still in progress are filtered out
+      because stats.nba.com returns their partial box scores. Grain:
+      team_game_id.
+    columns:
+      - name: team_game_id
+        description: >
+          Primary key. "{team_id}-{game_id}".
+        data_tests:
+          - unique
+          - not_null
+      - name: team_id
+        description: >
+          FK to stg_nba__teams.
+      - name: game_id
+        description: >
+          stats.nba.com game id, shared by both teams' rows for the same game.
+      - name: team_abbreviation
+        description: >
+          Three-letter abbreviation of the team (e.g. "LAL").
+      - name: team_name
+        description: >
+          Full team name (e.g. "Los Angeles Lakers").
+      - name: matchup
+        description: >
+          Raw stats.nba.com matchup label, own team first: "LAL vs. GSW" for a
+          home game, "LAL @ GSW" for an away game.
+      - name: opponent_team_abbreviation
+        description: >
+          Opponent's three-letter abbreviation, parsed as the last token of
+          matchup.
+      - name: season
+        description: >
+          Season label, e.g. "2025-26" (stamped by the extractor;
+          stats.nba.com's own season_id is the encoded "22025").
+      - name: season_type
+        description: >
+          Always "Regular Season" in this sample.
+      - name: minutes_played
+        description: >
+          Total player-minutes: 240 for a regulation game (5 players x 48), plus
+          25 per overtime period.
+      - name: points
+        description: >
+          Points scored.
+      - name: field_goals_made
+        description: >
+          Field goals made (2- and 3-pointers).
+      - name: field_goals_attempted
+        description: >
+          Field goals attempted.
+      - name: three_pointers_made
+        description: >
+          Three-point field goals made.
+      - name: three_pointers_attempted
+        description: >
+          Three-point field goals attempted.
+      - name: free_throws_made
+        description: >
+          Free throws made.
+      - name: free_throws_attempted
+        description: >
+          Free throws attempted.
+      - name: offensive_rebounds
+        description: >
+          Offensive rebounds.
+      - name: defensive_rebounds
+        description: >
+          Defensive rebounds.
+      - name: rebounds
+        description: >
+          Total rebounds (offensive + defensive).
+      - name: assists
+        description: >
+          Assists.
+      - name: steals
+        description: >
+          Steals.
+      - name: blocks
+        description: >
+          Blocked shots.
+      - name: turnovers
+        description: >
+          Turnovers.
+      - name: personal_fouls
+        description: >
+          Personal fouls.
+      - name: plus_minus
+        description: >
+          Final point margin (team points minus opponent points).
+      - name: is_home_game
+        description: >
+          True when matchup contains " vs. " (home); false for " @ " (away).
+      - name: is_win
+        description: >
+          True for a win, false for a loss. Never null: in-progress games (no
+          result posted yet) are filtered out.
+      - name: game_date
+        description: >
+          Date the game was played (local to the NBA schedule).
+      - name: extracted_at
+        description: >
+          When the extractor last wrote this row (UTC).
+      - name: source_method
+        description: >
+          Extractor method that produced the row.
