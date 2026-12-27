@@ -1,5 +1,8 @@
 version: 2
 
+# The `grants` configs below re-grant SELECT to the public NBA report API's role
+# after every build, because dbt recreates these tables and that drops direct
+# grants. The role must exist first: admin/exact_grants.sql, section 14.
 models:
   - name: dim_nba_teams
     description: >
@@ -9,6 +12,8 @@ models:
     config:
       contract:
         enforced: true
+      grants:
+        select: ['NBA_API_READER']
     columns:
       - name: team_id
         data_type: varchar
@@ -58,6 +63,8 @@ models:
     config:
       contract:
         enforced: true
+      grants:
+        select: ['NBA_API_READER']
     columns:
       - name: player_id
         data_type: varchar
@@ -119,6 +126,8 @@ models:
     config:
       contract:
         enforced: true
+      grants:
+        select: ['NBA_API_READER']
     columns:
       - name: team_game_id
         data_type: varchar
@@ -259,6 +268,8 @@ models:
     config:
       contract:
         enforced: true
+      grants:
+        select: ['NBA_API_READER']
     columns:
       - name: player_game_id
         data_type: varchar
