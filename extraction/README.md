@@ -445,8 +445,8 @@ as the Garmin workflow), and can be triggered manually — its
 Pulls a sample of NBA regular-season stats from stats.nba.com via the
 unofficial `nba_api` package (no API key, personal use only) and lands it in
 `RAW.NBA` as raw JSON. It's the data behind the AI report API, which lives
-in a separate repo and reads the dbt marts in `ANALYTICS.PROD` as the
-read-only `BI_READER` role.
+in a separate repo and reads the four NBA marts in `ANALYTICS.PROD` as the
+read-only `NBA_API_READER` role (section 14 of `admin/exact_grants.sql`).
 
 ### What it lands
 
