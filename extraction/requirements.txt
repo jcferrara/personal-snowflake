@@ -7,3 +7,4 @@ yfinance>=1.7,<2
 nba_api>=1.10,<2
 lxml>=5.0
 flask>=3.0,<4
+google-auth>=2.35,<3

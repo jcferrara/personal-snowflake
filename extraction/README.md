@@ -16,6 +16,8 @@ into Snowflake's `RAW` database. One self-contained package per source:
 - **`nba/`** → `RAW.NBA` — a sample of NBA stats (teams, players, player and
   team game logs for a couple of seasons) from stats.nba.com via `nba_api`.
   Backs the AI report API, which lives in its own separate repo.
+- **`google_drive/`** → `RAW.GOOGLE_DRIVE` — category overrides for the income
+  statement, read from small files in one private Drive folder.
 
 Every landed table across every source has the same four columns —
 `NATURAL_KEY`, `RAW_DATA` (VARIANT JSON), `EXTRACTED_AT`, `SOURCE_METHOD` —
@@ -252,14 +254,13 @@ then register it in `main.py` under `SEASON_COLLECTORS`, `WEEK_COLLECTORS`, or
 
 CI installs the exact, hash-checked versions in `requirements.lock`, so a
 compromised new release can't reach the job's credentials on its own. After
-editing `requirements.txt`, regenerate the lock with Python 3.12:
+editing `requirements.txt`, regenerate the lock:
 
 ```
-pip-compile --generate-hashes --strip-extras -o extraction/requirements.lock extraction/requirements.txt
+uv pip compile --generate-hashes --strip-extras --no-emit-index-url --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -o extraction/requirements.lock extraction/requirements.txt
 ```
 
-`dbt/requirements.lock` works the same way, but keep the Linux-only block at
-the end of that file when regenerating on macOS.
+`dbt/requirements.lock` works the same way.
 
 This repo's workflow logs are public. Plaid and market data runs log no
 institution names, holdings, or row counts unless `--debug` is passed, so only
@@ -508,3 +509,39 @@ python -m nba.main                              # default seasons, every table
 python -m nba.main --seasons 2024-25,2025-26    # other seasons
 python -m nba.main --only player_game_logs      # a subset of tables
 ```
+
+# Google Drive (category overrides)
+
+Reads category override files from one Google Drive folder and lands them in
+`RAW.GOOGLE_DRIVE.TRANSACTION_OVERRIDE_FILES`, one row per file, keyed by Drive
+file id. dbt applies them: see "Income statement" in
+[dbt/scripts/README.md](../dbt/scripts/README.md) for the file format and rules.
+
+**Read-only:** it signs in as a service account with the `drive.readonly`
+scope, which can only see folders shared with it.
+
+## Setup
+
+1. Run section 16 (`RAW.GOOGLE_DRIVE`) of `admin/exact_grants.sql` in Snowsight.
+   dbt needs the table even if you never use Drive.
+2. In Google Cloud, create a project, enable the **Google Drive API**, create a
+   service account with no roles, and add a JSON key to it.
+3. In Drive, create a folder and share it with the service account's email
+   address as **Viewer**. Don't share it with anyone else: files hold merchant
+   names.
+4. Set the two values in `.env` for local runs, and in GitHub:
+
+```
+gh secret set GOOGLE_SERVICE_ACCOUNT_KEY < path/to/key.json
+gh secret set GOOGLE_DRIVE_OVERRIDES_FOLDER_ID
+```
+
+## Usage
+
+```
+python -m google_drive.main                    # every file in the folder
+python -m google_drive.main --file rules.json  # one local file, no Google setup
+```
+
+`dbt_run.yml` runs it right before dbt. Until the secrets are set, it does
+nothing.

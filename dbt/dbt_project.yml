@@ -23,6 +23,9 @@ vars:
   # Investment transactions before this date come from
   # RAW.MANUAL.INVESTMENT_TRANSACTIONS_HISTORICAL; on/after it, from Plaid.
   investment_plaid_cutover_date: '2026-10-11'
+  # Where extraction/google_drive lands category override files.
+  google_drive_database: RAW
+  google_drive_schema: GOOGLE_DRIVE
 
 models:
   personal_snowflake:

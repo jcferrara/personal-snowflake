@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: stg_google_drive__transaction_overrides
+    description: >
+      Category overrides, unpacked from the override files. Grain:
+      transaction_override_id (one row per entry in a file). An entry targets
+      either one transaction or every transaction from a merchant.
+    columns:
+      - name: transaction_override_id
+        description: Primary key. Drive file id plus the entry's position in the file.
+        data_tests:
+          - unique
+          - not_null
+      - name: file_id
+        description: Drive file the entry came from.
+      - name: transaction_id
+        description: Transaction to override. Null for a merchant-wide override.
+      - name: file_name
+        description: Name of the override file.
+      - name: merchant_name
+        description: >
+          Merchant to override everywhere, spelled as in
+          fct_transactions.merchant_name. Ignored when transaction_id is set.
+      - name: category
+        description: New category, spelled as in the transaction_categories seed.
+      - name: sub_category
+        description: New sub-category. Null for the category's catch-all row.
+      - name: override_note
+        description: Optional reason for the change.
+      - name: entry_number
+        description: Zero-based position in the file; later entries win.
+      - name: created_at
+        description: When the file was created in Drive (UTC). The newest entry wins.
+      - name: extracted_at
+        description: When the file was landed in Snowflake (UTC).
+      - name: source_method
+        description: How the file was read (drive_files_get or local_file).

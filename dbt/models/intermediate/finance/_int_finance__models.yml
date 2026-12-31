@@ -269,3 +269,157 @@ models:
           purchase_amount_usd.
       - name: total_return_pct
         description: total_return_usd / purchase_amount_usd.
+
+  - name: int_transactions_classified
+    description: >
+      Bank and card transactions with a readable merchant name and, where
+      the bank data alone is enough, a category. Rules cover transfers, card
+      payments, investments, income, fees, payment apps and checks; Claude
+      categorizes the rest. Excludes transactions Plaid removed. Read by
+      dbt/scripts/categorize_transactions.py. Grain: transaction_id.
+    columns:
+      - name: transaction_id
+        description: Primary key. Plaid transaction id.
+        data_tests:
+          - unique
+          - not_null
+      - name: account_id
+        description: Account the transaction posted to. FK to dim_accounts.
+      - name: categorization_key
+        description: >
+          Surrogate key (merchant_name, plaid_category_detailed, direction).
+          Transactions that share it share one choice from Claude.
+      - name: rule_category_id
+        description: >
+          Category set by a rule; null when Claude is needed. A card payment
+          with no matching payment on a linked card within 10 days becomes
+          'other', because the purchases on that card aren't recorded.
+      - name: account_type
+        description: "'depository' (checking, savings) or 'credit'."
+      - name: transaction_name
+        description: >
+          Raw bank description. Can contain names and reference numbers, so
+          it stops at this layer.
+      - name: merchant_name
+        description: >
+          Plaid's merchant name, else the bank description with prefixes,
+          reference numbers and personal fields removed. 'Check' for checks.
+      - name: merchant_match_key
+        description: >
+          merchant_name in lowercase with only letters and digits. Matches
+          merchant-wide overrides.
+      - name: plaid_category_primary
+        description: Plaid's broad category (e.g. "FOOD_AND_DRINK").
+      - name: plaid_category_detailed
+        description: Plaid's detailed category.
+      - name: payment_channel
+        description: "'online', 'in store' or 'other'."
+      - name: amount
+        description: Amount in USD, Plaid's sign (positive = money out).
+      - name: is_pending
+        description: True until the transaction posts.
+      - name: is_claude_needed
+        description: True when no rule set a category.
+      - name: transaction_date
+        description: Date posted (or occurred, while pending).
+      - name: authorized_date
+        description: Date authorized, when the bank reports it.
+      - name: extracted_at
+        description: When the row was last landed (UTC).
+
+  - name: int_transaction_overrides_resolved
+    description: >
+      Category overrides matched to the category list, with the one in
+      effect for each transaction or merchant marked. Invalid entries are
+      kept so they can be reported. Grain: transaction_override_id.
+    columns:
+      - name: transaction_override_id
+        description: Primary key.
+        data_tests:
+          - unique
+          - not_null
+      - name: category_id
+        description: Matched category; null when it isn't on the active list.
+      - name: transaction_id
+        description: Transaction to override; null for a merchant override.
+      - name: override_scope
+        description: "'transaction' or 'merchant'."
+      - name: override_target_key
+        description: >
+          transaction_id, or the merchant name in lowercase with only
+          letters and digits.
+      - name: merchant_name
+        description: Merchant name as written in the file.
+      - name: category
+        description: Category as written in the file.
+      - name: sub_category
+        description: Sub-category as written in the file.
+      - name: override_note
+        description: Optional reason for the change.
+      - name: entry_number
+        description: Zero-based position in the file.
+      - name: is_valid
+        description: True when the category exists and there is a target.
+      - name: is_current
+        description: True for the newest valid override of its target.
+      - name: created_at
+        description: When the override file was created (UTC).
+
+  - name: int_transactions_categorized
+    description: >
+      Every transaction with its final category. Priority: an override for
+      the transaction, an override for the merchant, a rule, Claude, then
+      'other' (or 'income_other' for money into a bank account). Grain:
+      transaction_id. Carries every int_transactions_classified column.
+    columns:
+      - name: transaction_id
+        description: Primary key.
+        data_tests:
+          - unique
+          - not_null
+      - name: account_id
+        description: FK to dim_accounts.
+      - name: categorization_key
+        description: See int_transactions_classified.
+      - name: rule_category_id
+        description: See int_transactions_classified.
+      - name: account_type
+        description: See int_transactions_classified.
+      - name: transaction_name
+        description: Raw bank description. Can contain personal details.
+      - name: merchant_name
+        description: Readable merchant name.
+      - name: merchant_match_key
+        description: See int_transactions_classified.
+      - name: plaid_category_primary
+        description: Plaid's broad category.
+      - name: plaid_category_detailed
+        description: Plaid's detailed category.
+      - name: payment_channel
+        description: "'online', 'in store' or 'other'."
+      - name: amount
+        description: Amount in USD, Plaid's sign (positive = money out).
+      - name: is_pending
+        description: True until the transaction posts.
+      - name: is_claude_needed
+        description: True when no rule set a category.
+      - name: transaction_date
+        description: Date posted.
+      - name: authorized_date
+        description: Date authorized, when the bank reports it.
+      - name: extracted_at
+        description: When the row was last landed (UTC).
+      - name: category_id
+        description: Final category. FK to dim_transaction_categories.
+      - name: category_source
+        description: >
+          'transaction_override', 'merchant_override', 'rule', 'claude' or
+          'uncategorized'.
+      - name: category_confidence
+        description: Claude's confidence; null for every other source.
+      - name: transaction_type
+        description: "'income', 'expense' or 'transfer'."
+      - name: is_review_needed
+        description: >
+          True when the category is a guess: uncategorized, low confidence,
+          'other', or other income. Always false once overridden.

@@ -1,0 +1,42 @@
+category_id,transaction_type,category,sub_category,category_description,sort_order,is_active,is_claude_assignable
+income_salary,income,Income,Salary,Take-home pay from an employer,10,true,true
+income_interest,income,Income,Interest,Interest and dividends paid by a bank account,20,true,true
+income_tax_refund,income,Income,Tax Refund,Tax refunds from a government,30,true,true
+income_other,income,Income,Other Income,Any other money received that is not a refund of a purchase or a reimbursement,40,true,true
+household_rent,expense,Household,Rent,Rent for a home or apartment,100,true,true
+household_utilities,expense,Household,Utilities,"Electricity, gas, water, trash, home internet and mobile phone service",110,true,true
+household_furniture,expense,Household,Furniture,"Furniture, decor and large home furnishings",120,true,true
+household,expense,Household,,"Other household spending such as hardware, home repair and household supplies",130,true,true
+transportation_car,expense,Transportation,Car,"Car loan payments, repairs, maintenance, car washes and car rentals outside of trips",200,true,true
+transportation_ride_share,expense,Transportation,Ride Share,"Taxis, Uber and Lyft rides, and shared bikes and scooters",210,true,true
+transportation_public_transit,expense,Transportation,Public Transit,"Buses, subways, commuter trains and transit cards",220,true,true
+transportation_gas,expense,Transportation,Gas,Fuel and EV charging,230,true,true
+transportation_car_insurance,expense,Transportation,Car Insurance,Auto insurance premiums,240,true,true
+transportation_parking_and_tolls,expense,Transportation,Parking & Tolls,"Parking garages, meters, parking apps, bridge and road tolls",250,true,true
+transportation_vehicle_registration_and_fees,expense,Transportation,Vehicle Registration and Fees,"DMV charges, registration, licensing and vehicle inspections",260,true,true
+transportation,expense,Transportation,,Transportation spending that fits no sub-category,270,true,true
+retail_clothing,expense,Retail,Clothing,"Clothing, shoes and accessories",300,true,true
+retail_gifts,expense,Retail,Gifts,"Gifts for other people, flowers, gift registries and greeting cards",310,true,true
+retail_other_retail,expense,Retail,Other Retail,"General merchandise, electronics, books, online marketplaces and department stores",320,true,true
+food_and_drink_groceries,expense,Food & Drink,Groceries,Supermarkets and grocery delivery,400,true,true
+food_and_drink_restaurants,expense,Food & Drink,Restaurants,"Restaurants, fast food, coffee shops, bars, liquor and restaurant delivery",410,true,true
+fitness_gym,expense,Fitness,Gym,"Gym and fitness club memberships, classes and personal training",500,true,true
+fitness_sports,expense,Fitness,Sports,"Sporting goods, sports leagues, races, golf, skiing and similar activities",510,true,true
+fitness,expense,Fitness,,Fitness spending that fits no sub-category,520,true,true
+entertainment_dating,expense,Entertainment,Dating,Dating apps and services,600,true,true
+entertainment_experiences,expense,Entertainment,Experiences,"Movies in theaters, concerts, sporting events, museums, shows and other outings",610,true,true
+entertainment_subscriptions,expense,Entertainment,Subscriptions,"Recurring digital services: streaming, music, apps, cloud storage, software and news",620,true,true
+entertainment,expense,Entertainment,,"Other entertainment such as video games",630,true,true
+vacations_flights,expense,Vacations,Flights,"Airfare, seat upgrades, baggage fees and in-flight purchases",700,true,true
+vacations_hotels,expense,Vacations,Hotels,"Hotels, vacation rentals and resort charges",710,true,true
+vacations_other_vacation,expense,Vacations,Other Vacation,"Other trip costs: tours, travel agencies, travel insurance and airport services",720,true,true
+personal_care_haircuts,expense,Personal Care,Haircuts,Barbers and hair salons,800,true,true
+personal_care_care_products,expense,Personal Care,Care Products,"Skincare, cosmetics, grooming and toiletries",810,true,true
+personal_care,expense,Personal Care,,"Other personal care such as spas, massage, laundry and dry cleaning",820,true,true
+healthcare,expense,Healthcare,,"Doctors, dentists, eye care, pharmacies, supplements and health insurance",900,true,true
+education,expense,Education,,"Tuition, courses, certifications and learning materials",1000,true,true
+administrative_expenses,expense,Administrative Expenses,,"Tax payments, tax preparation, bank fees, card membership fees and financial service fees",1100,true,true
+other,expense,Other,,Spending that fits no other category or cannot be identified,1200,true,true
+transfer_credit_card_payment,transfer,Transfer,Credit Card Payment,Paying a linked credit card; the purchases are already counted,2000,true,false
+transfer_internal,transfer,Transfer,Internal Transfer,Moving money between your own bank accounts,2010,true,false
+transfer_investments,transfer,Transfer,Investments,Moving money to or from an investment account,2020,true,false

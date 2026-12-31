@@ -36,6 +36,7 @@ standards below are for **dbt work**; `extraction/` is plain Python governed by
 | Incremental models and any materialization change | `dbt_incremental_model` |
 | Writing/updating a model's YAML documentation | `dbt_model_documentation` |
 | PR review and model critique | `dbt_model_review` |
+| Commits, PRs, issues, GitHub Actions workflows, or script logging (any part of the repo) | `public_repo_privacy` |
 
 Reporting/visualization rollups are **`metrics_*` in the `metrics/` layer** (`mart_*`
 is legacy — do not create new `mart_` models); use `dbt_metrics_model`. Semantic views
@@ -46,6 +47,10 @@ distinction.
 
 ## Hard rules
 
+- **This repo and its workflow logs are public.** Do **not** put personal or financial
+  details (names, institutions, merchants, amounts, ids, row counts, real results) in
+  commits, PR descriptions, comments, code, docs, or logs. Applies to `extraction/` and
+  `reporting/` too. See `public_repo_privacy`.
 - Do **not** add joins to staging models unless the skill explicitly allows the
   exception.
 - Do **not** add business metrics to staging models.
@@ -120,6 +125,9 @@ must be targeted deliberately (`--target prod`), never by default. Graph operato
 `+model` (upstream), `model+` (downstream), `+model+` (both).
 
 ### Pull request conventions
+
+Follow `public_repo_privacy` for all PR text: describe the change and whether tests
+passed, never the real data.
 
 Branch off `main`, one logical change per branch, descriptive branch names (e.g.
 `add-dim-dates-model`). No `pull_request_template.md` exists in this repo — write a

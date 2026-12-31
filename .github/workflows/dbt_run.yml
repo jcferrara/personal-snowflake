@@ -16,8 +16,51 @@ permissions:
   contents: read
 
 jobs:
-  run:
+  # Runs first so a manual run picks up new category overrides right away.
+  overrides:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --require-hashes -r extraction/requirements.lock
+
+      - name: Restore Snowflake private key
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          echo "$SNOWFLAKE_PRIVATE_KEY_B64" | base64 -d > "$RUNNER_TEMP/keys/snowflake_key.p8"
+          chmod 600 "$RUNNER_TEMP/keys/snowflake_key.p8"
+        env:
+          SNOWFLAKE_PRIVATE_KEY_B64: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_B64 }}
+
+      # Skips itself until the two GOOGLE_ secrets are set.
+      - name: Read category overrides from Google Drive
+        working-directory: extraction
+        run: python -m google_drive.main
+        env:
+          GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+          GOOGLE_DRIVE_OVERRIDES_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_OVERRIDES_FOLDER_ID }}
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+          SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+          SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
+          SNOWFLAKE_PRIVATE_KEY_PATH: ${{ runner.temp }}/keys/snowflake_key.p8
+          SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_PASSPHRASE }}
+
+  run:
+    needs: overrides
+    # a Drive problem shouldn't stop the daily build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      # Logs are public, and dbt's normal output lists every table's row count.
+      # Warnings and errors still show.
+      DBT_LOG_LEVEL: warn
     steps:
       - uses: actions/checkout@v7
 
@@ -68,8 +111,32 @@ jobs:
         env:
           DBT_PROFILES_DIR: ${{ runner.temp }}/dbt-profiles
 
+      # The categorizer reads this view, so it has to be current first.
+      - name: Prepare transactions for categorizing
+        working-directory: dbt
+        run: dbt build --select +int_transactions_classified
+        env:
+          DBT_PROFILES_DIR: ${{ runner.temp }}/dbt-profiles
+
+      # If this fails, new merchants wait as uncategorized until the next run;
+      # the last step still marks the run as failed.
+      - name: Categorize new merchants with Claude
+        id: categorize
+        continue-on-error: true
+        working-directory: dbt
+        run: python scripts/categorize_transactions.py --target prod
+        env:
+          DBT_PROFILES_DIR: ${{ runner.temp }}/dbt-profiles
+          ANTHROPIC_API_KEY_INCOME_STATEMENT_CATEGORIZATION: ${{ secrets.ANTHROPIC_API_KEY_INCOME_STATEMENT_CATEGORIZATION }}
+
       - name: dbt build
         working-directory: dbt
         run: dbt build
         env:
           DBT_PROFILES_DIR: ${{ runner.temp }}/dbt-profiles
+
+      - name: Report a categorizing failure
+        if: ${{ steps.categorize.outcome == 'failure' }}
+        run: |
+          echo "Categorizing new merchants failed. Everything else was built."
+          exit 1
