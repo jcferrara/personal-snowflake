@@ -26,7 +26,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r dbt/requirements.txt
+        run: pip install --require-hashes -r dbt/requirements.lock
 
       - name: Restore Snowflake private key
         run: |

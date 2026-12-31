@@ -140,7 +140,7 @@ held_ticker_prices as (
 ),
 
 /* Value each lot-day at the most recent close on or before that day.
-   Tickers Yahoo doesn't carry (BLCN, delisted after liquidation) fall
+   Tickers Yahoo doesn't carry (e.g. delisted funds) fall
    back to the lot's cost basis per share, flagged by price_source. */
 lot_days_priced as (
 

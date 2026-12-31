@@ -20,8 +20,8 @@ with
 }},
 
 /* Tickers that appear in transactions but not in the market-data
-   universe (brokerage-internal symbols such as the MMDA1 cash sweep or
-   the 829ESC029 escrow), named from their transaction description. */
+   universe (brokerage-internal symbols such as cash sweeps or
+   liquidation escrows), named from their transaction description. */
 transaction_only_tickers as (
 
     select

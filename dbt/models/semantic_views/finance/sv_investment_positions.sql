@@ -29,7 +29,7 @@ DIMENSIONS(
         WITH SYNONYMS = ('purchase date', 'buy date')
         COMMENT = 'Date the lot was bought.',
     lot_days.price_source AS price_source
-        COMMENT = 'market_close, or cost_basis_no_market_data when no market price exists (BLCN).',
+        COMMENT = 'market_close, or cost_basis_no_market_data when no market price exists (e.g. delisted funds).',
     securities.ticker_symbol AS ticker_symbol
         WITH SYNONYMS = ('ticker', 'symbol', 'holding', 'stock', 'fund')
         COMMENT = 'Security ticker (e.g. SPY, QQQ).',

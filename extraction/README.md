@@ -248,11 +248,32 @@ then register it in `main.py` under `SEASON_COLLECTORS`, `WEEK_COLLECTORS`, or
 `SNAPSHOT_COLLECTORS` depending on its grain. No SQL or write-path changes —
 `snowflake_writer.upsert` creates the table on first run.
 
+# Dependencies and public logs
+
+CI installs the exact, hash-checked versions in `requirements.lock`, so a
+compromised new release can't reach the job's credentials on its own. After
+editing `requirements.txt`, regenerate the lock with Python 3.12:
+
+```
+pip-compile --generate-hashes --strip-extras -o extraction/requirements.lock extraction/requirements.txt
+```
+
+`dbt/requirements.lock` works the same way, but keep the Linux-only block at
+the end of that file when regenerating on macOS.
+
+This repo's workflow logs are public. Plaid and market data runs log no
+institution names, holdings, or row counts unless `--debug` is passed, so only
+use that flag locally.
+
 # Plaid
 
 Pulls transaction and investment data from linked bank/brokerage accounts via
 the Plaid API (production environment) and lands it in `RAW.PLAID` as raw
 JSON, one row set per linked Item (institution).
+
+**Read-only:** `plaid_client.ALLOWED_ENDPOINTS` lists the only Plaid endpoints
+the code may call: data reads, plus the two needed to link an institution. Any
+other endpoint (payments, transfers, ...) raises before a request is sent.
 
 ### What it lands
 
@@ -295,13 +316,16 @@ python -m plaid_extract.main --since 2024-01-01                 # override inves
 ```
 
 Writes MERGE on `NATURAL_KEY`, so re-running (or re-running a failed job) is
-safe and never duplicates. `transactions_sync` naturally returns Plaid's full
-available history (typically up to ~24 months) on the very first run for a
-newly linked item, since there's no prior cursor yet; `investment_transactions`
+safe and never duplicates. `transactions_sync` returns the full history
+requested at link time on a newly linked item's first runs, since there's no
+prior cursor yet. `link_item.py` requests Plaid's maximum of 730 days (the
+default is 90, and it can't be changed after linking); how much actually comes
+back depends on the institution. `investment_transactions`
 defaults to a 2-year lookback on first run (`state.DEFAULT_LOOKBACK_DAYS`),
 overridable with `--since` for a deeper backfill. If one item fails (including
 `ITEM_LOGIN_REQUIRED` — see below), the rest of that run still processes the
-other items.
+other items. Items with no investment accounts (e.g. a credit card) skip the two
+investment tables with a warning rather than failing the run.
 
 ## Linking a new institution
 
@@ -422,8 +446,8 @@ or the ticker's first trading day if later) — roughly 650 tickers × ~6,500
 sessions, a few million rows, so expect it to take a while. After that each
 ticker refetches from its latest landed date minus a 5-day buffer, and a
 ticker newly added to the universe automatically gets a full backfill.
-Tickers Yahoo has no data for (delisted, or Plaid escrow/rights securities
-like `BLCN.ESC`) are logged as a warning, not a failure.
+Tickers Yahoo has no data for (delisted, or Plaid escrow/rights securities)
+are logged as a warning, not a failure; `--debug` lists them.
 
 ## Cron
 
