@@ -35,3 +35,10 @@ sources:
           transfer, cash movement), keyed by investment_transaction_id.
           Landed via investments_transactions_get over a rolling date
           window.
+      - name: transactions
+        description: >
+          One row per bank or card transaction, keyed by transaction_id.
+          Landed incrementally via transactions_sync using a per-item
+          cursor. Transactions Plaid later removes are not deleted: their
+          payload is replaced by {transaction_id, item_id, removed: true}
+          with source_method transactions_sync_removed.
