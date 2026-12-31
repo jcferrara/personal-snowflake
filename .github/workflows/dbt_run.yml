@@ -112,9 +112,10 @@ jobs:
           DBT_PROFILES_DIR: ${{ runner.temp }}/dbt-profiles
 
       # The categorizer reads this view, so it has to be current first.
+      # Cautious selection skips tests that also need models built later.
       - name: Prepare transactions for categorizing
         working-directory: dbt
-        run: dbt build --select +int_transactions_classified
+        run: dbt build --select +int_transactions_classified --indirect-selection cautious
         env:
           DBT_PROFILES_DIR: ${{ runner.temp }}/dbt-profiles
 
