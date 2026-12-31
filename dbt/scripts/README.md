@@ -18,7 +18,7 @@ transaction gets a category from the first of these that applies:
 
 ```
 cd dbt
-dbt build --select +int_transactions_classified
+dbt build --select +int_transactions_classified --indirect-selection cautious
 python scripts/categorize_transactions.py
 dbt build --select int_transactions_classified+
 ```
