@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: stg_transaction_categorizer__merchant_categories
+    description: >
+      The category Claude chose for each merchant. Grain: categorization_key
+      (one row per merchant, bank-assigned category and money direction).
+    columns:
+      - name: categorization_key
+        description: >
+          Primary key. Matches int_transactions_classified.categorization_key.
+        data_tests:
+          - unique
+          - not_null
+      - name: category_id
+        description: Chosen category. FK to the transaction_categories seed.
+      - name: merchant_name
+        description: Merchant name that was sent to Claude.
+      - name: category_confidence
+        description: Claude's confidence in the choice, "high", "medium" or "low".
+      - name: model_name
+        description: Claude model that made the choice.
+      - name: categorized_at
+        description: When the choice was made (UTC).

@@ -87,3 +87,65 @@ seeds:
         description: >
           Division: Atlantic, Central or Southeast (East); Northwest, Pacific or
           Southwest (West).
+
+  - name: transaction_categories
+    description: >
+      The income statement's category list. One row per category and
+      sub-category pair; rows with no sub_category catch spending that fits
+      the category but none of its sub-categories. To add a category, add a
+      row: the categorizer, overrides and reports all read this list. Set
+      is_active to false instead of deleting a row that has been used.
+    config:
+      column_types:
+        category_id: varchar
+        transaction_type: varchar
+        category: varchar
+        sub_category: varchar
+        category_description: varchar
+        sort_order: integer
+        is_active: boolean
+        is_claude_assignable: boolean
+    columns:
+      - name: category_id
+        description: Primary key. Stable slug; never change it once used.
+        data_tests:
+          - unique
+          - not_null
+      - name: transaction_type
+        description: >
+          'income', 'expense' or 'transfer'. Decides where the category lands
+          on the income statement; transfers are excluded from net income.
+      - name: category
+        description: Top-level category (e.g. "Food & Drink").
+      - name: sub_category
+        description: Sub-category (e.g. "Groceries"). Null for the catch-all row.
+      - name: category_description
+        description: >
+          What belongs in the category. Claude reads this when categorizing,
+          so be specific about edge cases.
+      - name: sort_order
+        description: Display order on the income statement.
+      - name: is_active
+        description: False hides the category from new categorizations and overrides.
+      - name: is_claude_assignable
+        description: >
+          True when Claude may choose the category. False for transfers, which
+          only rules and overrides assign.
+
+  - name: investment_institutions
+    description: >
+      Common brokerages and crypto exchanges, used to recognize money moving
+      to or from an investment account by the name in the bank description.
+      One row per institution. A generic list, not a list of accounts held.
+    config:
+      column_types:
+        institution_name: varchar
+        name_pattern: varchar
+    columns:
+      - name: institution_name
+        description: Primary key. Institution display name.
+        data_tests:
+          - unique
+          - not_null
+      - name: name_pattern
+        description: Lowercase text that identifies the institution in a description.

@@ -16,7 +16,9 @@ on:
     # the way Garmin's overnight wellness sync or fantasy football's weekly
     # state transitions do, so a single UTC cron (no PST/PDT pairing) is
     # fine here — a simplification vs. the other two workflows.
-    - cron: "0 13 * * *" # ~5-6am Pacific, after US banks/brokerages post overnight batches
+    # It finishes before dbt_run.yml starts (12:00 or 13:00 UTC), so each
+    # morning's build includes it.
+    - cron: "0 11 * * *" # 3-4am Pacific
 
 permissions:
   contents: read

@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: sv_transactions
+    description: >
+      Snowflake semantic view over fct_transactions (one row per bank or
+      card transaction), joined to dim_transaction_categories, dim_accounts
+      and dim_dates. Answers questions about income, spending, savings rate
+      and money moved to investments over any period, and lists the
+      transactions whose category needs review. Leaves out raw bank
+      descriptions and account numbers. Month-over-month changes and
+      averages are in metrics_income_statement_monthly.

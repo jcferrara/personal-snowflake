@@ -102,3 +102,59 @@ models:
         description: First day of the scope (first purchase of the ticker, or of anything for the portfolio).
       - name: date_day
         description: Calendar day.
+
+  - name: metrics_income_statement_monthly
+    description: >
+      Monthly income statement, one row per line per month: sub-categories,
+      expense categories, total income, total expenses, net income, and a
+      memo line for money moved to investments. Lines at different
+      line_levels overlap, so filter to one level before summing. Every line
+      appears every month, with 0 when nothing happened. Built from
+      fct_transactions. Grain: statement_month, line_level, line_item.
+    columns:
+      - name: income_statement_line_id
+        description: Primary key. Surrogate key of the grain.
+        data_tests:
+          - unique
+          - not_null
+      - name: statement_section
+        description: "'income', 'expense', 'net_income' or 'memo'."
+      - name: line_level
+        description: "'sub_category', 'category' (expenses only) or 'total'."
+      - name: line_item
+        description: >
+          Line label. A category's catch-all is labeled "General
+          <category>".
+      - name: category
+        description: Category; null on totals.
+      - name: sub_category
+        description: Sub-category; null on catch-all, category and total lines.
+      - name: amount_usd
+        description: >
+          Line amount. Income and expenses are both positive; net income is
+          income minus expenses.
+      - name: pct_of_income
+        description: >
+          amount_usd / Total Income. On the Net Income line this is the
+          savings rate. Null in months with no income.
+      - name: prior_month_amount_usd
+        description: Same line, previous month.
+      - name: change_from_prior_month_usd
+        description: amount_usd minus prior_month_amount_usd.
+      - name: trailing_3_month_average_usd
+        description: >
+          Average of this month and the two before it. Includes the current
+          partial month on its own row.
+      - name: num_transactions
+        description: Number of transactions behind the line.
+      - name: sort_order
+        description: Display order on the statement.
+      - name: is_fully_covered
+        description: >
+          True once both bank and card accounts have data. Earlier months
+          have card spending but no income, so their net income is not
+          meaningful.
+      - name: is_month_complete
+        description: False for the current month.
+      - name: statement_month
+        description: First day of the month.

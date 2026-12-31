@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: transaction_categorizer
+    database: "{{ target.database }}"
+    schema: "{{ target.schema }}"
+    description: >
+      Written by dbt/scripts/categorize_transactions.py, which asks Claude to
+      pick a category for each new merchant. Lives in the target schema, so
+      dev and prod keep separate results.
+    tables:
+      - name: claude_merchant_categories
+        description: >
+          One row per merchant, bank-assigned category and money direction,
+          keyed by categorization_key, with the category Claude chose.

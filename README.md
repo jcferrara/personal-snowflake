@@ -25,6 +25,9 @@ dbt run
 Uses the `personal_snowflake` profile in `~/.dbt/profiles.yml`, role
 `TRANSFORMER` / warehouse `TRANSFORM_WH`.
 
+The income statement also uses a Claude step that categorizes transactions; see
+[dbt/scripts/README.md](dbt/scripts/README.md).
+
 ## extraction
 
 See [extraction/README.md](extraction/README.md).

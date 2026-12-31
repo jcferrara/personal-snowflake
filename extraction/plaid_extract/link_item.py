@@ -87,7 +87,7 @@ def link_token():
             client_name="personal-snowflake",
             # Link hides institutions that don't support everything in
             # `products`, so investments must not be listed there or
-            # card/bank-only institutions (e.g. American Express) can't be linked.
+            # card/bank-only institutions can't be linked.
             products=[Products("transactions")],
             required_if_supported_products=[Products("investments")],
             transactions=LinkTokenTransactions(days_requested=TRANSACTIONS_DAYS_REQUESTED),

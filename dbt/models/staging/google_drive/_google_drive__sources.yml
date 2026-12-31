@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: google_drive
+    database: "{{ var('google_drive_database') }}"
+    schema: "{{ var('google_drive_schema') }}"
+    description: >
+      Files read from Google Drive by extraction/google_drive. Same
+      four-column landing shape as the other RAW sources.
+    tables:
+      - name: transaction_override_files
+        description: >
+          One row per category override file, keyed by Drive file id. Files
+          are only ever added, so the table is a full history of overrides.

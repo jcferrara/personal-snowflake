@@ -197,3 +197,109 @@ models:
           RAW.PLAID.INVESTMENT_TRANSACTIONS (UTC).
       - name: source_method
         description: Plaid endpoint that produced the row (investments_transactions_get).
+
+  - name: stg_plaid__transactions
+    description: >
+      One row per bank or card transaction, including purchases, refunds,
+      fees, and card payments. Grain: transaction_id. Keeps every source
+      row, so spending models must exclude removed transactions
+      (is_removed) and card payments (category_primary 'LOAN_PAYMENTS').
+      Plaid's datetime fields are left out because they only ever hold
+      midnight UTC; use the date columns.
+    columns:
+      - name: transaction_id
+        description: >
+          Primary key. Plaid transaction_id. A pending transaction gets a
+          new id when it posts (see pending_transaction_id).
+        data_tests:
+          - unique
+          - not_null
+      - name: account_id
+        description: >
+          Account the transaction posted to. FK to stg_plaid__accounts.
+          Null when is_removed.
+      - name: item_id
+        description: Plaid item (institution login) the transaction belongs to.
+      - name: pending_transaction_id
+        description: >
+          For a posted transaction, the transaction_id of the pending
+          version it replaced, when Plaid can match them. Null otherwise.
+      - name: merchant_entity_id
+        description: >
+          Plaid's stable merchant identifier, consistent across name
+          variations. Null when Plaid can't identify the merchant.
+      - name: transaction_name
+        description: Description of the transaction as sent by the institution.
+      - name: merchant_name
+        description: >
+          Merchant name cleaned up by Plaid. Null for payments and
+          transactions Plaid can't match; fall back to transaction_name.
+      - name: merchant_website
+        description: Merchant's website, when known.
+      - name: category_primary
+        description: >
+          Plaid's top-level personal finance category (e.g.
+          "FOOD_AND_DRINK", "TRAVEL"). "LOAN_PAYMENTS" includes payments
+          toward the card balance, which are not spending.
+      - name: category_detailed
+        description: >
+          Plaid's detailed category within category_primary (e.g.
+          "FOOD_AND_DRINK_GROCERIES").
+      - name: category_confidence_level
+        description: >
+          Plaid's confidence in the assigned category (e.g. "VERY_HIGH",
+          "HIGH", "MEDIUM", "LOW").
+      - name: transaction_code
+        description: >
+          Kind of transaction reported by the institution (e.g.
+          "purchase", "payment", "adjustment", "bank charge"). Can be
+          null while pending.
+      - name: payment_channel
+        description: >
+          How the payment was made: "online", "in store", or "other".
+      - name: check_number
+        description: Check number for check transactions; null otherwise.
+      - name: merchant_address
+        description: Street address of the transaction, when known.
+      - name: merchant_city
+        description: City of the transaction, when known.
+      - name: merchant_region
+        description: State or region of the transaction, when known.
+      - name: merchant_postal_code
+        description: Postal code of the transaction, when known.
+      - name: merchant_store_number
+        description: Merchant's store number, when known.
+      - name: iso_currency_code
+        description: ISO-4217 currency of amount.
+      - name: amount
+        description: >
+          Transaction amount, using Plaid's sign convention: positive =
+          money leaves the account (e.g. a purchase), negative = money
+          enters it (e.g. a refund or card payment). Not flipped here.
+      - name: merchant_latitude
+        description: Latitude of the transaction, when known.
+      - name: merchant_longitude
+        description: Longitude of the transaction, when known.
+      - name: is_pending
+        description: >
+          True until the transaction posts. Amount and other details can
+          still change while pending. Null when is_removed.
+      - name: is_removed
+        description: >
+          True when Plaid removed the transaction, usually because a
+          pending one posted under a new id. Only transaction_id and
+          item_id are populated on these rows. Defaults to false.
+      - name: transaction_date
+        description: >
+          Date the transaction posted, or the date it occurred while
+          still pending.
+      - name: authorized_date
+        description: >
+          Date the transaction was authorized, usually the purchase date.
+          Can be earlier than transaction_date.
+      - name: extracted_at
+        description: When this row was last upserted into RAW.PLAID.TRANSACTIONS (UTC).
+      - name: source_method
+        description: >
+          How the row landed: transactions_sync, or
+          transactions_sync_removed for removed transactions.

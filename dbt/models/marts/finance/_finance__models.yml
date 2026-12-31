@@ -261,3 +261,111 @@ models:
         description: Calendar day being valued.
       - name: price_date
         description: Trading day of close_price_usd; null on the cost-basis fallback.
+
+  - name: dim_accounts
+    description: >
+      Every account linked through Plaid, with its latest balance. Grain:
+      account_id.
+    columns:
+      - name: account_id
+        description: Primary key. Plaid account id.
+        data_tests:
+          - unique
+          - not_null
+      - name: account_name
+        description: Account name.
+      - name: official_account_name
+        description: Institution's formal name for the account.
+      - name: account_mask
+        description: Last digits of the account number.
+      - name: account_type
+        description: "'depository', 'credit' or 'investment'."
+      - name: account_subtype
+        description: Plaid subtype (e.g. "checking", "credit card").
+      - name: current_balance_usd
+        description: Latest balance. For a credit card, the amount owed.
+      - name: available_balance_usd
+        description: Amount available to spend or withdraw.
+      - name: credit_limit_usd
+        description: Credit limit; null for other account types.
+      - name: balance_updated_at
+        description: When the balance was last landed (UTC).
+
+  - name: dim_transaction_categories
+    description: >
+      Income statement categories and sub-categories, from the
+      transaction_categories seed. Grain: category_id.
+    columns:
+      - name: category_id
+        description: Primary key. Stable slug.
+        data_tests:
+          - unique
+          - not_null
+      - name: transaction_type
+        description: >
+          'income', 'expense' or 'transfer'. Transfers never count toward
+          net income.
+      - name: category
+        description: Top-level category.
+      - name: sub_category
+        description: Sub-category; null on a category's catch-all row.
+      - name: category_full_name
+        description: Category and sub-category in one label.
+      - name: category_description
+        description: What belongs in the category.
+      - name: sort_order
+        description: Display order on the income statement.
+      - name: is_active
+        description: False when the category is retired.
+
+  - name: fct_transactions
+    description: >
+      Every bank and card transaction with its income statement category.
+      Transfers are included so cash can be reconciled, but their
+      income_usd and expense_usd are 0. Grain: transaction_id.
+    columns:
+      - name: transaction_id
+        description: Primary key. Plaid transaction id.
+        data_tests:
+          - unique
+          - not_null
+      - name: account_id
+        description: FK to dim_accounts.
+      - name: category_id
+        description: FK to dim_transaction_categories.
+      - name: merchant_name
+        description: Merchant or payee. 'Check' for checks.
+      - name: transaction_type
+        description: "'income', 'expense' or 'transfer'."
+      - name: category_source
+        description: >
+          What set the category: 'transaction_override',
+          'merchant_override', 'rule', 'claude' or 'uncategorized'.
+      - name: category_confidence
+        description: Claude's confidence; null for every other source.
+      - name: payment_channel
+        description: "'online', 'in store' or 'other'."
+      - name: plaid_category_detailed
+        description: Plaid's own category, for comparison.
+      - name: cash_flow_usd
+        description: Amount with money in positive and money out negative.
+      - name: income_usd
+        description: Amount received, for income; otherwise 0.
+      - name: expense_usd
+        description: >
+          Amount spent, for expenses; otherwise 0. Refunds are negative, in
+          the month they arrive.
+      - name: net_moved_to_investments_usd
+        description: >
+          Amount sent to investment accounts, negative when brought back;
+          otherwise 0.
+      - name: is_pending
+        description: True until the transaction posts.
+      - name: is_review_needed
+        description: True when the category is a guess worth checking.
+      - name: transaction_date
+        description: Date posted. FK to dim_dates.
+      - name: authorized_date
+        description: Date authorized, when the bank reports it.
+      - name: extracted_at
+        description: When the row was last landed (UTC).
