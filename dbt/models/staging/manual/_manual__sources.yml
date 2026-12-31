@@ -11,8 +11,7 @@ sources:
     tables:
       - name: investment_transactions_historical
         description: >
-          Consolidated brokerage transaction history (TD Ameritrade, then
-          Charles Schwab after the account conversion), assembled from
+          Consolidated brokerage transaction history, assembled from
           brokerage CSV exports plus a few synthetic rows that close gaps
           between them (flagged is_synthetic, explained in synthetic_note).
           Source of truth for all investment activity before the Plaid

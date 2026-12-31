@@ -89,14 +89,18 @@ def run_daily_prices(conn, symbols: list[str], since: date | None) -> bool:
     # split are now on a different share basis. Refetch those tickers' full
     # history to restate them consistently.
     if split_tickers:
-        log.info("DAILY_PRICES: split detected for %s; refetching full history", sorted(split_tickers))
+        log.info("DAILY_PRICES: split detected for %d tickers; refetching full history", len(split_tickers))
+        log.debug("split tickers: %s", sorted(split_tickers))
         _, _, failed = fetch_prices(conn, sorted(split_tickers), state.DEFAULT_START, end)
         had_failure |= failed
 
     if missing:
         # Not a run failure: typically delisted tickers or ones Yahoo doesn't
         # carry (e.g. escrow/contingent-rights securities from Plaid).
-        log.warning("DAILY_PRICES: no data for %d tickers: %s", len(missing), ", ".join(sorted(missing)))
+        # Names stay at debug level: these can be personal holdings, and
+        # workflow logs in this repo are public.
+        log.warning("DAILY_PRICES: no data for %d tickers (--debug lists them)", len(missing))
+        log.debug("tickers without data: %s", ", ".join(sorted(missing)))
     return had_failure
 
 
@@ -116,7 +120,17 @@ def main() -> None:
         "--tickers",
         help="comma-separated Yahoo tickers to fetch prices for instead of the whole universe",
     )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="log ticker names; never use in CI (its logs are public and can reveal holdings)",
+    )
     args = parser.parse_args()
+    if args.debug:
+        log.setLevel(logging.DEBUG)
+    else:
+        # yfinance logs the name of every ticker it can't find
+        logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 
     names = {n.strip() for n in args.only.split(",")} if args.only else set(ALL_NAMES)
     unknown = names - set(ALL_NAMES)

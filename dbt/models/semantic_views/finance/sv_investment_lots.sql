@@ -37,7 +37,7 @@ DIMENSIONS(
     lots.is_synthetic AS is_synthetic
         COMMENT = 'True when the buy was reconstructed by hand to close a gap in brokerage exports.',
     lots.price_source AS price_source
-        COMMENT = 'market_close, or cost_basis_no_market_data when no market price exists (BLCN).',
+        COMMENT = 'market_close, or cost_basis_no_market_data when no market price exists (e.g. delisted funds).',
     lots.transaction_source AS transaction_source
         COMMENT = 'manual_historical (brokerage export) or plaid (live connection).',
     securities.ticker_symbol AS ticker_symbol

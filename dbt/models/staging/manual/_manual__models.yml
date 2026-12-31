@@ -16,9 +16,8 @@ models:
           - not_null
       - name: brokerage_name
         description: >
-          Brokerage that recorded the transaction ("TD Ameritrade" before
-          the 2023 account conversion, "Charles Schwab" after). Renamed
-          from the source column `account`.
+          Brokerage that recorded the transaction. Renamed from the source
+          column `account`.
       - name: source_file
         description: >
           Export file the row came from, or 'SYNTHETIC' for rows added by
@@ -35,8 +34,8 @@ models:
       - name: ticker_symbol
         description: >
           Security symbol. Null for bank interest; brokerage-internal
-          symbols for non-tradable positions (e.g. "MMDA1" cash sweep,
-          "829ESC029" BLCN liquidation escrow).
+          symbols for non-tradable positions (e.g. cash sweeps,
+          liquidation escrows).
       - name: transaction_description
         description: Brokerage's description of the transaction.
       - name: synthetic_note

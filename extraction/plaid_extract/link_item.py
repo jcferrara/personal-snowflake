@@ -56,8 +56,9 @@ async function start() {
       });
       const body = await exchange.json();
       document.getElementById('result').textContent =
-        'Done — check your terminal for the PLAID_ACCESS_TOKENS entry to save.\\n' +
-        JSON.stringify(body, null, 2);
+        body.linked
+          ? 'Done — check your terminal for the PLAID_ACCESS_TOKENS entry to save.'
+          : 'Linking failed — check your terminal.';
     },
     onExit: (err) => { if (err) console.error(err); },
   });
@@ -113,8 +114,9 @@ def exchange():
     print("\nAdd this entry to PLAID_ACCESS_TOKENS (merge into the existing JSON array):")
     print(json.dumps(entry, indent=2))
     print()
-    return jsonify(entry)
+    # the access token stays in the terminal; the browser only needs to know it worked
+    return jsonify({"linked": True})
 
 
 if __name__ == "__main__":
-    app.run(port=8000)
+    app.run(host="127.0.0.1", port=8000)

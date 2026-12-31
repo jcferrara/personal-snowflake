@@ -248,6 +248,23 @@ then register it in `main.py` under `SEASON_COLLECTORS`, `WEEK_COLLECTORS`, or
 `SNAPSHOT_COLLECTORS` depending on its grain. No SQL or write-path changes —
 `snowflake_writer.upsert` creates the table on first run.
 
+# Dependencies and public logs
+
+CI installs the exact, hash-checked versions in `requirements.lock`, so a
+compromised new release can't reach the job's credentials on its own. After
+editing `requirements.txt`, regenerate the lock with Python 3.12:
+
+```
+pip-compile --generate-hashes --strip-extras -o extraction/requirements.lock extraction/requirements.txt
+```
+
+`dbt/requirements.lock` works the same way, but keep the Linux-only block at
+the end of that file when regenerating on macOS.
+
+This repo's workflow logs are public. Plaid and market data runs log no
+institution names, holdings, or row counts unless `--debug` is passed, so only
+use that flag locally.
+
 # Plaid
 
 Pulls transaction and investment data from linked bank/brokerage accounts via
@@ -429,8 +446,8 @@ or the ticker's first trading day if later) — roughly 650 tickers × ~6,500
 sessions, a few million rows, so expect it to take a while. After that each
 ticker refetches from its latest landed date minus a 5-day buffer, and a
 ticker newly added to the universe automatically gets a full backfill.
-Tickers Yahoo has no data for (delisted, or Plaid escrow/rights securities
-like `BLCN.ESC`) are logged as a warning, not a failure.
+Tickers Yahoo has no data for (delisted, or Plaid escrow/rights securities)
+are logged as a warning, not a failure; `--debug` lists them.
 
 ## Cron
 

@@ -68,7 +68,18 @@ class ItemLoginRequiredError(Exception):
     def __init__(self, item_id: str, nickname: str) -> None:
         self.item_id = item_id
         self.nickname = nickname
-        super().__init__(f"item_id={item_id} ({nickname}): ITEM_LOGIN_REQUIRED")
+        super().__init__("ITEM_LOGIN_REQUIRED")
+
+
+def describe_error(error: Exception) -> str:
+    """Error type plus Plaid's error_code, safe for public logs: exception
+    messages and response bodies can carry account details."""
+    if isinstance(error, plaid.ApiException):
+        try:
+            return f"{type(error).__name__} {json.loads(error.body or '{}').get('error_code') or error.status}"
+        except json.JSONDecodeError:
+            return f"{type(error).__name__} {error.status}"
+    return type(error).__name__
 
 
 def is_no_investments_error(error: Exception) -> bool:
@@ -127,10 +138,8 @@ def call_with_retry(
                 break
             wait = backoff**attempt
             log.warning(
-                "item=%s (%s) attempt=%d failed (%s); retrying in %.1fs",
-                item_id, nickname, attempt, error_code or e.status, wait,
+                "Plaid request attempt=%d failed (%s); retrying in %.1fs",
+                attempt, error_code or e.status, wait,
             )
             time.sleep(wait)
-    raise RuntimeError(
-        f"item={item_id} ({nickname}): Plaid request failed after {retries} attempts"
-    ) from last_err
+    raise RuntimeError(f"Plaid request failed after {retries} attempts") from last_err

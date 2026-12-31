@@ -6,8 +6,8 @@ models:
       One row per security that is either in the market-data universe (S&P
       500, curated ETFs and benchmark indices, Plaid-reported securities)
       or appears in the investment transaction history (including
-      brokerage-internal symbols like the MMDA1 cash sweep and the
-      829ESC029 BLCN escrow). Grain: ticker_symbol, used as the natural key
+      brokerage-internal symbols like cash sweeps and liquidation
+      escrows). Grain: ticker_symbol, used as the natural key
       across the investment models rather than a generated security_id,
       because stg_plaid__securities.security_id already means Plaid's id.
     columns:

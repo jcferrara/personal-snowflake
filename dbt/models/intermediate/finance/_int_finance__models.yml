@@ -24,8 +24,7 @@ models:
           or 'plaid' (RAW.PLAID.INVESTMENT_TRANSACTIONS).
       - name: brokerage_name
         description: >
-          Brokerage that recorded a historical row ("TD Ameritrade" or
-          "Charles Schwab"); null for Plaid rows.
+          Brokerage that recorded a historical row; null for Plaid rows.
       - name: ticker_symbol
         description: >
           Security symbol. Null for cash activity (bank interest, Plaid's
@@ -203,9 +202,9 @@ models:
       - name: price_source
         description: >
           'market_close' when a Yahoo close on or before date_day exists;
-          'cost_basis_no_market_data' when it doesn't (BLCN, which Yahoo
-          dropped after its liquidation), in which case the lot is valued
-          at its cost basis per share.
+          'cost_basis_no_market_data' when it doesn't (e.g. a delisted
+          fund), in which case the lot is valued at its cost basis per
+          share.
       - name: lot_quantity
         description: Shares originally bought in the lot (today's share basis).
       - name: quantity_open

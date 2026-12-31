@@ -153,6 +153,6 @@ def build_universe(
                 entry.setdefault(k, v)
 
     for source_name, entries in sources.items():
-        log.info("universe source %s: %d tickers", source_name, len(entries))
+        log.debug("universe source %s: %d tickers", source_name, len(entries))
     log.info("universe total: %d distinct tickers", len(universe))
     return universe, had_failure
