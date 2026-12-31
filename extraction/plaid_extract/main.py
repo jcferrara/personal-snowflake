@@ -20,12 +20,13 @@ from datetime import date
 from dotenv import load_dotenv
 
 from . import collectors, items as items_mod, snowflake_writer, state
-from .plaid_client import ItemLoginRequiredError, get_client
+from .plaid_client import ItemLoginRequiredError, get_client, is_no_investments_error
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("plaid_extract")
 
 ALL_NAMES = ["accounts", "transactions", "investment_transactions", "holdings"]
+INVESTMENT_NAMES = {"investment_transactions", "holdings"}
 
 
 def run_accounts(conn, client, item) -> None:
@@ -107,7 +108,13 @@ def main() -> None:
                     )
                     had_failure = True
                     break  # no point trying this item's other tables once login is required
-                except Exception:
+                except Exception as e:
+                    if name in INVESTMENT_NAMES and is_no_investments_error(e):
+                        log.warning(
+                            "item=%s (%s) %s: no investment data for this item, skipping",
+                            item.item_id, item.nickname, name,
+                        )
+                        continue
                     log.exception("item=%s %s: failed, continuing", item.item_id, name)
                     had_failure = True
     finally:

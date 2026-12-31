@@ -27,6 +27,38 @@ T = TypeVar("T")
 RETRYABLE_ERROR_CODES = {"RATE_LIMIT_EXCEEDED", "INTERNAL_SERVER_ERROR", "PLANNED_MAINTENANCE"}
 RETRYABLE_HTTP_STATUSES = {429, 500, 502, 503, 504}
 
+# The Item has no investment data to give (e.g. a credit card or checking-only
+# institution). Expected, not a failure.
+NO_INVESTMENTS_ERROR_CODES = {"NO_INVESTMENT_ACCOUNTS", "PRODUCTS_NOT_SUPPORTED"}
+
+# This project only ever reads from Plaid. Any endpoint not listed here
+# (payments, transfers, ...) is refused before a request is sent.
+ALLOWED_ENDPOINTS = frozenset(
+    {
+        # read financial data
+        "/accounts/get",
+        "/transactions/sync",
+        "/investments/transactions/get",
+        "/investments/holdings/get",
+        # link an institution (link_item.py only); changes nothing at the bank
+        "/link/token/create",
+        "/item/public_token/exchange",
+    }
+)
+
+
+class ReadOnlyViolationError(Exception):
+    """Code tried to call a Plaid endpoint outside ALLOWED_ENDPOINTS."""
+
+
+class ReadOnlyApiClient(plaid.ApiClient):
+    def call_api(self, resource_path, *args, **kwargs):
+        if resource_path not in ALLOWED_ENDPOINTS:
+            raise ReadOnlyViolationError(
+                f"Plaid endpoint {resource_path} is not in ALLOWED_ENDPOINTS; this client is read-only"
+            )
+        return super().call_api(resource_path, *args, **kwargs)
+
 
 class ItemLoginRequiredError(Exception):
     """The Item's access_token is still valid, but Plaid needs the user to
@@ -39,6 +71,17 @@ class ItemLoginRequiredError(Exception):
         super().__init__(f"item_id={item_id} ({nickname}): ITEM_LOGIN_REQUIRED")
 
 
+def is_no_investments_error(error: Exception) -> bool:
+    """True when Plaid rejected an investments request because the Item has
+    no investment accounts or its institution doesn't support the product."""
+    if not isinstance(error, plaid.ApiException) or not error.body:
+        return False
+    try:
+        return json.loads(error.body).get("error_code") in NO_INVESTMENTS_ERROR_CODES
+    except json.JSONDecodeError:
+        return False
+
+
 def get_client() -> plaid_api.PlaidApi:
     env = os.environ.get("PLAID_ENV", "production").lower()
     host = {"sandbox": plaid.Environment.Sandbox, "production": plaid.Environment.Production}[env]
@@ -49,7 +92,7 @@ def get_client() -> plaid_api.PlaidApi:
             "secret": os.environ["PLAID_SECRET"],
         },
     )
-    return plaid_api.PlaidApi(plaid.ApiClient(configuration))
+    return plaid_api.PlaidApi(ReadOnlyApiClient(configuration))
 
 
 def call_with_retry(

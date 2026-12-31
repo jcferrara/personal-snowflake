@@ -20,9 +20,14 @@ from plaid.model.country_code import CountryCode
 from plaid.model.item_public_token_exchange_request import ItemPublicTokenExchangeRequest
 from plaid.model.link_token_create_request import LinkTokenCreateRequest
 from plaid.model.link_token_create_request_user import LinkTokenCreateRequestUser
+from plaid.model.link_token_transactions import LinkTokenTransactions
 from plaid.model.products import Products
 
 from .plaid_client import get_client
+
+# Plaid's maximum. Defaults to only 90 days if unset, and can't be changed once
+# an Item is linked (short of removing and re-linking it).
+TRANSACTIONS_DAYS_REQUESTED = 730
 
 load_dotenv()
 app = Flask(__name__)
@@ -79,7 +84,12 @@ def link_token():
                 client_user_id=os.environ.get("PLAID_LOCAL_USER_ID", "local-dev")
             ),
             client_name="personal-snowflake",
-            products=[Products("transactions"), Products("investments")],
+            # Link hides institutions that don't support everything in
+            # `products`, so investments must not be listed there or
+            # card/bank-only institutions (e.g. American Express) can't be linked.
+            products=[Products("transactions")],
+            required_if_supported_products=[Products("investments")],
+            transactions=LinkTokenTransactions(days_requested=TRANSACTIONS_DAYS_REQUESTED),
             country_codes=[CountryCode("US")],
             language="en",
         )
