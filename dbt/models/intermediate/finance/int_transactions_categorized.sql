@@ -81,6 +81,11 @@ categorized as (
             when transactions_with_category.category_source = 'claude'
                 then transactions_with_category.category_confidence = 'low'
                     or transactions_with_category.category_id = 'other'
+                    -- a bank deposit may be a reimbursement, and only the owner knows for what
+                    or (
+                        transactions_with_category.amount < 0
+                        and transactions_with_category.account_type = 'depository'
+                    )
             else transactions_with_category.category_id in ('other', 'income_other')
         end as is_review_needed
     from transactions_with_category
