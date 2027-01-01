@@ -422,4 +422,5 @@ models:
       - name: is_review_needed
         description: >
           True when the category is a guess: uncategorized, low confidence,
-          'other', or other income. Always false once overridden.
+          'other', other income, or any bank deposit Claude categorized,
+          which may be a reimbursement. Always false once overridden.

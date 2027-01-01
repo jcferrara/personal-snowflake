@@ -39,7 +39,7 @@ DIMENSIONS(
         COMMENT = 'Claude''s confidence (high, medium, low) when category_source is claude; null otherwise.',
     transactions.is_review_needed AS is_review_needed
         WITH SYNONYMS = ('needs review', 'unsure', 'to review')
-        COMMENT = 'True when the category is a guess worth checking, such as payment app transfers, checks, and low-confidence choices. Clears once overridden.',
+        COMMENT = 'True when the category is a guess worth checking, such as payment app transfers, checks, possible reimbursements, and low-confidence choices. Clears once overridden.',
     transactions.is_pending AS is_pending
         COMMENT = 'True until the transaction posts; its amount can still change.',
     categories.transaction_type AS transaction_type
