@@ -16,7 +16,9 @@ import snowflake.connector
 STATE_TABLE = "_EXTRACT_STATE"
 
 DEFAULT_LOOKBACK_DAYS = 730  # ~2 years of investment transaction history on first run
-REFETCH_BUFFER_DAYS = 5  # investment transactions can settle later than the trade date
+# Plaid can list a trade a week or more after its trade date, longer over
+# holidays. Upserts are idempotent, so a wide window only costs a few extra rows.
+REFETCH_BUFFER_DAYS = 30
 
 
 def _ensure_state_table(conn: snowflake.connector.SnowflakeConnection) -> None:
