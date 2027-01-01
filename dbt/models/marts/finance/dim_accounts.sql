@@ -1,4 +1,9 @@
-{{ config(materialized = 'table') }}
+{{
+    config(
+        materialized = 'table',
+        post_hook = "revoke select on table {{ this }} from role claude_reader"
+    )
+}}
 
 with
 

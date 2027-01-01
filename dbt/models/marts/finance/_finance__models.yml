@@ -265,7 +265,9 @@ models:
   - name: dim_accounts
     description: >
       Every account linked through Plaid, with its latest balance. Grain:
-      account_id.
+      account_id. New tables are readable by CLAUDE_READER by default; a
+      post-hook removes that here, so balances and account digits stay out
+      of reach. sv_transactions still exposes account names and types.
     columns:
       - name: account_id
         description: Primary key. Plaid account id.
