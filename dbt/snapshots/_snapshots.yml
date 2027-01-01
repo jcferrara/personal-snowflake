@@ -1,0 +1,35 @@
+snapshots:
+  - name: plaid_position_quantities_snapshot
+    description: >
+      History of the share count Plaid reports for each ticker, which the
+      source overwrites on every extract. Grain: one row per ticker and
+      period with an unchanged share count. Lets the position reconciliation
+      test tell a trade Plaid hasn't listed yet from a wrong share count.
+    columns:
+      - name: ticker_symbol
+        description: >
+          Ticker of the security held. Repeats once per share count change.
+        data_tests:
+          - not_null
+      - name: plaid_quantity
+        description: >
+          Shares held across all accounts, in the share basis Plaid reported
+          at the time.
+      - name: dbt_scd_id
+        description: >
+          Primary key. Hash dbt builds from the ticker and the time the
+          period was recorded.
+        data_tests:
+          - unique
+          - not_null
+      - name: dbt_updated_at
+        description: >
+          When dbt last recorded a change for this row (UTC).
+      - name: dbt_valid_from
+        description: >
+          When dbt first saw this share count (UTC), which can be later than
+          the trade itself.
+      - name: dbt_valid_to
+        description: >
+          When the share count changed or the position was closed (UTC). Null
+          while it is current.
